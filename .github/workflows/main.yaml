@@ -53,17 +53,7 @@ jobs:
           mkdir $HOME/.kube
           echo "${{ secrets.KUBE_CONFIG }}" > $HOME/.kube/config
 
-      - name: Deploy Secrets
-        run: |
-          # Generates secret from GitHub secrets, "--dry-run=client -o yaml" form YAML in memory
-          kubectl create secret generic timeweb-s3 \
-            --from-literal=AWS_ACCESS_KEY_ID=${{ secrets.AWS_ACCESS_KEY_ID }} \
-            --from-literal=AWS_SECRET_ACCESS_KEY=${{ secrets.AWS_SECRET_ACCESS_KEY }} \
-            --from-literal=S3_BUCKET_NAME=${{ secrets.S3_BUCKET_NAME }} \
-            --from-literal=S3_URL=${{ secrets.S3_URL }} \
-            --dry-run=client -o yaml | kubectl apply -f -
-
-      - name: Select namespace, edit kustomization.yaml
+      - name: Select namespace, edit kustomization.yaml, deploy envs
         run: |
           if [[ "$GITHUB_REF_NAME" != main ]]; then
             # SAFE_NAME - lowercase letters, digits and hyphens only
@@ -71,12 +61,23 @@ jobs:
             kustomize edit set namespace $SAFE_NAME
             kubectl create namespace $SAFE_NAME || true
             kubectl config set-context --current --namespace=$SAFE_NAME
+            NS="$SAFE_NAME"
+          else
+            NS="project"
           fi
           kustomize edit set image IMG_APP=${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{ vars.IMAGE_TAG }}
           kustomize edit set image IMG_BACKEND=${{ secrets.DOCKERHUB_USERNAME }}/todo-backend:${{ vars.IMAGE_TAG }}
           git config user.email "bot@actions.git"
           git config user.name "Github actions bot"
           git commit -a -m "Set images tag to ${{ vars.IMAGE_TAG }}"
+
+          # Generates secret from GitHub secrets, "--dry-run=client -o yaml" form YAML in memory
+          kubectl create secret generic timeweb-s3 -n $NS \
+            --from-literal=AWS_ACCESS_KEY_ID=${{ secrets.AWS_ACCESS_KEY_ID }} \
+            --from-literal=AWS_SECRET_ACCESS_KEY=${{ secrets.AWS_SECRET_ACCESS_KEY }} \
+            --from-literal=S3_BUCKET_NAME=${{ secrets.S3_BUCKET_NAME }} \
+            --from-literal=S3_URL=${{ secrets.S3_URL }} \
+            --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy to Kubernetes
         run: |
