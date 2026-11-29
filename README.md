@@ -43,4 +43,4 @@
 [3.8](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.8/project) - Each namespace is deleted after branch with the same name (except project)  
 [3.9](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.9/project#comparison-dbaas-vs-self-managed-postgresql) - Comparison: DBaaS vs. Self-managed PostgreSQL  
 [3.10](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.10/project) - Add backup DB to S3 CronJob  
-[3.11](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.10/project) - Add resources limits to deploys and HorizontalPodAutoscalers  
+[3.11](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.11/project#resources-limits-and-autoscaling) - Add resources limits to deploys and HorizontalPodAutoscalers  
