@@ -91,6 +91,12 @@ Todo-backend (URL: your BACKEND_BASE_URL/todos)
 
 ![Todo-app](pics/todo-backend-2.2.png)
 
+### 3.12 monitoring task
+
+There are no included monitoring system for apps/pods/containers in TimeWeb managed k8s, but there is a possibility to quickly start Loki/Grafana and see the logs. I applied the manifests through Headlamp. Here's the screenshot of backend logs while adding todos to backend.
+
+![grafana](pics/grafana-3.12.png)
+
 ## General description of the project
 
 The project is a simple todo application with the familiar features of create, read, update, and delete (CRUD). Todo is a text like "I need to clean the house" that can be in the state of not-done or done.

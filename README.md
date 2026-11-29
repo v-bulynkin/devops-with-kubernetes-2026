@@ -44,3 +44,4 @@
 [3.9](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.9/project#comparison-dbaas-vs-self-managed-postgresql) - Comparison: DBaaS vs. Self-managed PostgreSQL  
 [3.10](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.10/project) - Add backup DB to S3 CronJob  
 [3.11](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.11/project#resources-limits-and-autoscaling) - Add resources limits to deploys and HorizontalPodAutoscalers  
+[3.12](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/3.12/project#3-12-monitoring-task) - Monitoring: view the application logs for the project in the cloud  
