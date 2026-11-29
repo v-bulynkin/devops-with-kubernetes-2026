@@ -69,6 +69,10 @@ and it will show errors from backend if the todo string exceeds the limit (defau
 
 There's a [CronJob](manifests/cronjob-db-backup.yaml) which makes daily (1:00 AM) backups to S3 bucket. The credentials secret "timeweb-s3" for work with S3 bucket generates during Github action after push. All real credentials are saved in Github Actions secrets.
 
+## Resources limits and autoscaling
+
+There are resources limits for todo-app and todo-backend pods: 100m CPU (10% of one core) and 100Mi memory. When these thresholds are exceeded, another pod is deployed. Maximum quantity of each pod replicas is 5. If the load has dropped below the 50% of the limit, extra pods will be removed in 5 minutes.
+
 ## Misc
 
 Cronjob to add/remove "Read <random Wikipedia link>" to the todo list every hour:

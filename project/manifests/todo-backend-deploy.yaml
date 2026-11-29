@@ -67,3 +67,7 @@ spec:
               configMapKeyRef:
                 name: todo-cm
                 key: DB_PORT
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "100Mi"

@@ -69,4 +69,8 @@ spec:
               configMapKeyRef:
                 name: todo-cm
                 key: TEMPLATE_IMAGE_URL
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "100Mi"
 
