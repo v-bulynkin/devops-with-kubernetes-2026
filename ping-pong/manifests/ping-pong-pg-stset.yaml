@@ -47,7 +47,7 @@ spec:
         resources:
           requests:
             storage: 1Gi
-        storageClassName: nvme.network-drives.csi.timeweb.cloud
+        #storageClassName: nvme.network-drives.csi.timeweb.cloud
 
 ---
 

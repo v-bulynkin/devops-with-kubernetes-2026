@@ -44,7 +44,7 @@ spec:
       spec:
         accessModes: ["ReadWriteOnce"]
         # storageClassName: local-path
-        storageClassName: nvme.network-drives.csi.timeweb.cloud # for Timeweb cloud
+        #storageClassName: nvme.network-drives.csi.timeweb.cloud # for Timeweb cloud
         resources:
           requests:
             storage: 1Gi
