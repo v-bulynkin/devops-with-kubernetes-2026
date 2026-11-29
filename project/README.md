@@ -43,6 +43,10 @@ You need to set the following environment variables and secrets in Github:
 - Secret: KUBE_CONFIG (your kube config)
 - Secret: DOCKERHUB_USERNAME (your docker repository username)
 - Secret: DOCKERHUB_PASSWORD (your docker repository password)
+- Secret: AWS_ACCESS_KEY_ID ("Login" for DB backup to S3 bucket, see below)
+- Secret: AWS_SECRET_ACCESS_KEY ("Password" for DB backup to S3 bucket)
+- Secret: S3_BUCKET_NAME (S3 Bucket name)
+- Secret: S3_URL (S3 URL)
 
 If you create a branch in Github, the workflow makes a new namespace with the same name and deploy the app into it. The main branch is still be deployed in the namespace "project".  
 If the branch has been deleted, another workflow removes its relative namespace (except "project").
@@ -60,6 +64,10 @@ and it will show errors from backend if the todo string exceeds the limit (defau
 2026-11-07 11:40:57,292 - ERROR - Failed to add todo: Task exceeds 140 characters. Length: 285
 2026-11-07 11:40:02,044 - ERROR - Failed to add todo: Task exceeds 140 characters. Length: 142
 ```
+
+## DB backup to S3 bucket
+
+There's a [CronJob](manifests/cronjob-db-backup.yaml) which makes daily (1:00 AM) backups to S3 bucket. The credentials secret "timeweb-s3" for work with S3 bucket generates during Github action after push. All real credentials are saved in Github Actions secrets.
 
 ## Misc
 

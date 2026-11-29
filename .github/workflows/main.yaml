@@ -42,6 +42,13 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/todo-backend:${{ vars.IMAGE_TAG }}
       
+      - name: Build and push todo-db-backup
+        uses: docker/build-push-action@v7
+        with:
+          context: project/todo-db-backup/.
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/todo-db-backup:3.10
+      
       - name: Install kustomize and kubectl
         uses: alexellis/arkade-get@master
         with:
