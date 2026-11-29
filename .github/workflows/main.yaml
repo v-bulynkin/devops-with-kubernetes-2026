@@ -59,12 +59,11 @@ jobs:
             # SAFE_NAME - lowercase letters, digits and hyphens only
             SAFE_NAME=$(echo "$GITHUB_REF_NAME" |tr '[:upper:]' '[:lower:]' |sed -E 's/[^a-z0-9-]/-/g; s/-{2,}/-/g; s/^-|-$//g')
             kustomize edit set namespace $SAFE_NAME
-            kubectl create namespace $SAFE_NAME || true
             kubectl config set-context --current --namespace=$SAFE_NAME
-            NS="$SAFE_NAME"
           else
-            NS="project"
+            SAFE_NAME="project"
           fi
+          kubectl create namespace $SAFE_NAME || true
           kustomize edit set image IMG_APP=${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{ vars.IMAGE_TAG }}
           kustomize edit set image IMG_BACKEND=${{ secrets.DOCKERHUB_USERNAME }}/todo-backend:${{ vars.IMAGE_TAG }}
           git config user.email "bot@actions.git"
@@ -72,7 +71,7 @@ jobs:
           git commit -a -m "Set images tag to ${{ vars.IMAGE_TAG }}"
 
           # Generates secret from GitHub secrets, "--dry-run=client -o yaml" form YAML in memory
-          kubectl create secret generic timeweb-s3 -n $NS \
+          kubectl create secret generic timeweb-s3 -n $SAFE_NAME \
             --from-literal=AWS_ACCESS_KEY_ID=${{ secrets.AWS_ACCESS_KEY_ID }} \
             --from-literal=AWS_SECRET_ACCESS_KEY=${{ secrets.AWS_SECRET_ACCESS_KEY }} \
             --from-literal=S3_BUCKET_NAME=${{ secrets.S3_BUCKET_NAME }} \
