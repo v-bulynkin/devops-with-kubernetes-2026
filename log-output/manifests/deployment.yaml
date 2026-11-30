@@ -25,13 +25,13 @@ spec:
             name: log-output-cm
       containers:
         - name: log-output-writer
-          image: bvadocker/log-output-writer:2.1
+          image: IMG_WRITER
           imagePullPolicy: Always
           volumeMounts:
             - name: shared-volume
               mountPath: /shared
         - name: log-output-reader
-          image: bvadocker/log-output-reader:2.5
+          image: IMG_READER
           imagePullPolicy: Always
           env:
             - name: MESSAGE

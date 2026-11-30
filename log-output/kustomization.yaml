@@ -9,4 +9,9 @@ resources:
   - manifests/gatewayclass.yaml
   - manifests/gateway.yaml
   - manifests/route.yaml
+images:
+  - name: IMG_READER
+    newName: bvadocker/log-output-reader:2.5
+  - name: IMG_WRITER
+    newName: bvadocker/log-output-writer:2.1
 namespace: exercises

@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: ping-pong
-          image: bvadocker/ping-pong:3.4
+          image: IMG_PINGPONG
           imagePullPolicy: Always
           env:
             - name: DB_HOST
