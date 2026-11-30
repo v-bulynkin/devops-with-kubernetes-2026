@@ -112,3 +112,7 @@ Functionality check:
 kubectl get gatewayclass envoy-gateway            # ACCEPTED=True
 kubectl get gateway exercises-gateway -n exercises # PROGRAMMED=True, ADDRESS has to show the external IP for web access
 ```
+
+## 4.1 Readiness probe
+
+The log output app has a readiness probe which checks ping-pong service /pings availability (http://ping-pong-svc:5000/pings) and log-output app be ready only if ping-pong service responses.
