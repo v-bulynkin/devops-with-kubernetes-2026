@@ -103,7 +103,82 @@
             text-align: center;
             color: #555;
         }
+
+        .break-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            display: block;
+            margin: 20px auto;
+            transition: background-color 0.2s;
+        }
+
+        .break-btn:hover {
+            background-color: #c82350;
+        }
+
+        .error-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .error-message {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
     </style>
+        .break-btn {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            display: block;
+            margin: 20px auto;
+            transition: background-color 0.2s;
+        }
+
+        .break-btn:hover {
+            background-color: #c82350;
+        }
+
+        .error-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .error-message {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
 </head>
 <body>
     <h1>Todo App</h1>
@@ -120,6 +195,11 @@
     <h2>Todos</h2>
     <ul id="todo-list" class="todo-list">
     </ul>
+    <button id="break-btn" class="break-btn">break the app</button>
+
+    <div id="error-overlay" class="error-overlay" style="display: none;">
+        <div class="error-message">System failure<br>The Todo app is currently unhealthy. Please wait for recovery.</div>
+    </div>
 
     <!-- Footer -->
     <div class="caption">DevOps with Kubernetes 2026</div>
@@ -175,6 +255,23 @@ sendBtn.addEventListener('click', async () => {
             }
         } catch (err) {
             console.error('Error adding todo:', err);
+        }
+    });
+
+    const breakBtn = document.getElementById('break-btn');
+    const errorOverlay = document.getElementById('error-overlay');
+    const BACKEND_URL = '{{ backend_base_url }}';
+
+    breakBtn.addEventListener('click', async () => {
+        try {
+            const response = await fetch(`${BACKEND_URL}/break`, {
+                method: 'POST'
+            });
+            if (response.ok) {
+                errorOverlay.style.display = 'flex';
+            }
+        } catch (err) {
+            console.error('Error breaking app:', err);
         }
     });
 

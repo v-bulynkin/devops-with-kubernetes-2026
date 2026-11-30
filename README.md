@@ -49,3 +49,4 @@
 ## GitOps and friends
 
 [4.1](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.1/log-output#41-readiness-probe) - Readiness probe for Log output and Ping-pong applications  
+[4.2](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.2/project) - Add probes the project  
