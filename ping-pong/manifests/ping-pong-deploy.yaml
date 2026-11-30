@@ -13,21 +13,6 @@ spec:
       labels:
         app: ping-pong
     spec:
-      initContainers:
-        - name: pg-check
-          image: postgres:alpine
-          command: ['sh', '-c', 'until pg_isready -h $DB_HOST -p $DB_PORT; do echo Waiting for DB...; sleep 2; done']
-          env:
-            - name: DB_HOST
-              valueFrom:
-                configMapKeyRef:
-                  name: ping-pong-cm
-                  key: DB_HOST
-            - name: DB_PORT
-              valueFrom:
-                configMapKeyRef:
-                  name: ping-pong-cm
-                  key: DB_PORT
       containers:
         - name: ping-pong
           image: bvadocker/ping-pong:3.4
@@ -58,3 +43,11 @@ spec:
                 configMapKeyRef:
                   name: ping-pong-cm
                   key: DB_PORT
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - nc -z $DB_HOST $DB_PORT
+            initialDelaySeconds: 5
+            periodSeconds: 5

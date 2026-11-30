@@ -44,3 +44,11 @@ spec:
               mountPath: /shared
             - name: config-volume
               mountPath: /config
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - wget --spider --quiet http://ping-pong-svc:5000/pings
+            initialDelaySeconds: 5
+            periodSeconds: 5

@@ -6,7 +6,7 @@ resources:
   - manifests/deployment.yaml
   - manifests/service.yaml
   # - manifests/ingress.yaml
-  # - manifests/gatewayclass.yaml
+  - manifests/gatewayclass.yaml
   - manifests/gateway.yaml
   - manifests/route.yaml
 namespace: exercises
