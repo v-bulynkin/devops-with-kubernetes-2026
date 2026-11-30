@@ -7,5 +7,5 @@ resources:
   - manifests/route.yaml
 images:
   - name: IMG_PINGPONG
-    newName: bvadocker/ping-pong:4.1
+    newName: bvadocker/ping-pong:3.4
 namespace: exercises
