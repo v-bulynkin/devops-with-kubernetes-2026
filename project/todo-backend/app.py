@@ -8,6 +8,9 @@ app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 TODO_MAX_LENGTH = int(os.environ.get('TODO_MAX_LENGTH', 140))
 
+# Application health state
+is_healthy = True
+
 # Database configuration
 # In production, the app can use a full DATABASE_URL 
 # or individual components to support secrets (e.g., DB_PASSWORD from a K8s Secret).
@@ -36,9 +39,6 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
 
-# Application health state
-is_healthy = True
-
 # Todo model
 class Todo(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -51,12 +51,6 @@ with app.app_context():
 # Get suffix from environment
 BACKEND_SUFFIX = os.environ.get('BACKEND_SUFFIX', '/todos')
 
-@app.route(BACKEND_SUFFIX, methods=['GET'])
-def get_todos():
-    # Return tasks as a list of strings to maintain compatibility with the existing frontend
-    todos = Todo.query.all()
-    return jsonify([todo.task for todo in todos])
-
 @app.route("/healthz", methods=['GET'])
 def health_check():
     if not is_healthy:
@@ -68,6 +62,12 @@ def break_app():
     global is_healthy
     is_healthy = False
     return jsonify({"status": "app is broken"}), 200
+
+@app.route(BACKEND_SUFFIX, methods=['GET'])
+def get_todos():
+    # Return tasks as a list of strings to maintain compatibility with the existing frontend
+    todos = Todo.query.all()
+    return jsonify([todo.task for todo in todos])
 
 @app.route(BACKEND_SUFFIX, methods=['POST'])
 def add_todo():
@@ -95,18 +95,6 @@ def add_cors_headers(response):
     if request.method == 'OPTIONS':
         return response, 204
     return response
-
-@app.route("/healthz", methods=['GET'])
-def health_check():
-    if not is_healthy:
-        return jsonify({"status": "unhealthy"}), 500
-    return jsonify({"status": "ok"}), 200
-
-@app.route("/break", methods=['POST'])
-def break_app():
-    global is_healthy
-    is_healthy = False
-    return jsonify({"status": "app is broken"}), 200
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get('BACKEND_PORT', 5000)))
