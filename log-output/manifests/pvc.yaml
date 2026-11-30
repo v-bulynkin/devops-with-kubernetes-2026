@@ -5,6 +5,7 @@ metadata:
   namespace: exercises
 spec:
   #storageClassName: nvme.network-drives.csi.timeweb.cloud # log-output-pv # this is the name of the persistent volume we are claiming
+  storageClassName: log-output-pv
   accessModes:
     - ReadWriteOnce
   resources:
