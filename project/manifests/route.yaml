@@ -16,6 +16,20 @@ spec:
     - matches:
         - path:
             type: PathPrefix
+            value: /healthz
+      backendRefs:
+        - name: todo-backend-svc
+          port: 5000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /break
+      backendRefs:
+        - name: todo-backend-svc
+          port: 5000
+    - matches:
+        - path:
+            type: PathPrefix
             value: /
       backendRefs:
         - name: todo-app-svc
