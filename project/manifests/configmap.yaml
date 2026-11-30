@@ -3,7 +3,7 @@ kind: ConfigMap
 metadata:
   name: todo-cm
 data:
-  BACKEND_BASE_URL: "http://bva.tw1.ru"
+  BACKEND_BASE_URL: "http://k1:8081"
   APP_PORT: "5000"
   BACKEND_PORT: "5000"
   BACKEND_SUFFIX: "/todos"
