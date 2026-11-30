@@ -69,5 +69,5 @@ spec:
                 key: DB_PORT
           resources:
             limits:
-              cpu: "100m"
-              memory: "100Mi"
+              cpu: "500m"
+              memory: "300Mi"
