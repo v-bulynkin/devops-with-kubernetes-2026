@@ -26,10 +26,7 @@ def init_db():
     cur.close()
     conn.close()
 
-try:
-    init_db()
-except Exception as e:
-    print(f"Database not ready: {e}")
+init_db()
 
 @app.route('/', methods=['GET'])
 def ping_pong():
