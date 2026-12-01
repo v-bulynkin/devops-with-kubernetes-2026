@@ -84,5 +84,6 @@ spec:
             periodSeconds: 5
             exec:
               command:
-                - /usr/bin/wget
-                - --quiet --spider http://todo-backend-svc:5000/todos
+                - /bin/sh
+                - -c
+                - wget --quiet --spider http://todo-backend-svc:5000/todos
