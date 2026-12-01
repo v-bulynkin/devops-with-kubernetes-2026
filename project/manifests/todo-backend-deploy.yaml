@@ -12,21 +12,6 @@ spec:
       labels:
         app: todo-backend
     spec:
-      initContainers:
-        - name: pg-check
-          image: postgres:alpine
-          command: ['sh', '-c', 'until pg_isready -h $DB_HOST -p $DB_PORT; do echo Waiting for DB...; sleep 2; done']
-          env:
-            - name: DB_HOST
-              valueFrom:
-                configMapKeyRef:
-                  name: todo-cm
-                  key: DB_HOST
-            - name: DB_PORT
-              valueFrom:
-                configMapKeyRef:
-                  name: todo-cm
-                  key: DB_PORT
       containers:
         - name: todo-backend
           image: IMG_BACKEND
@@ -71,3 +56,17 @@ spec:
             limits:
               cpu: "500m"
               memory: "300Mi"
+          livenessProbe:
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            httpGet:
+              path: /healthz
+              port: 5000
+          readinessProbe:
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            exec:
+              command:
+                - /bin/sh
+                - '-c'
+                - nc -z $DB_HOST $DB_PORT
