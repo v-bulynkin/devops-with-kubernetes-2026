@@ -4,7 +4,7 @@
 
 **Todo-backend** have a GET /todos endpoint for fetching the list of todos and a POST /todos endpoint for creating a new todo. The todos are saved in Postgres DB.
 
-All objects in the project are located in the "project" namespace in Kubernetes .
+All objects in the project are located in the "project" namespace in Kubernetes.
 
 ## Start / stop
 
@@ -32,6 +32,12 @@ Stop and delete everything:
 ```
 kubectl delete -k .
 ```
+
+### 4.2 Liveness and readiness probes
+
+Todo-app: liveness checks /, readiness checks backend (`http://todo-backend-svc:5000/todos`) availability.
+
+Todo-backend: liveness checks /healthz, readiness checks database availability (`nc -z $DB_HOST $DB_PORT`).
 
 ### Github actions
 
