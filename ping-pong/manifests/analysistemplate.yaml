@@ -14,5 +14,5 @@ spec:
         query: |
           scalar(
             sum(rate(container_cpu_usage_seconds_total{namespace="exercises"}[5m])) - 
-            sum(rate(container_cpu_usage_seconds_total{namespace="exercises"}[5m]) offset 2m)
+            sum(rate(container_cpu_usage_seconds_total{namespace="exercises"}[5m] offset 2m))
           )
