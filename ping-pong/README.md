@@ -95,3 +95,23 @@ Gateway API add gatewayclass and gateway in log-output app and routes in both ap
 
 The ping-pong app has a readiness probe which checks database availability and be ready only if DB port responses.
 
+## 4.4 AnalysisTemplate
+
+Here's [an analysis template](manifests/analysistemplate.yaml) which measures the CPU consuming in the last 5 minutes in the ping-pong's namespace ("exercises"). This template uses Prometheus to retrieve the metrics, so install it beforehand.
+
+Edit the template if you have another Prometheus address in your cluster, you need FQDN and port of its service.
+
+[More about AnalysisTemplate and AnalysisRun](https://argoproj.github.io/argo-rollouts/architecture/#analysistemplate-and-analysisrun)
+
+For using AnalysisTemplate, you must install argo-rollouts to your cluster:
+
+```
+kubectl create namespace argo-rollouts
+kubectl apply --server-side -n argo-rollouts -f https://github.com/argoproj/argo-rollouts/releases/latest/download/install.yaml
+```
+
+To apply the AnalysisTemplate manifest, run
+
+```
+kubectl apply -f manifests/analysistemplate.yaml
+```
