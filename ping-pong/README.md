@@ -97,7 +97,9 @@ The ping-pong app has a readiness probe which checks database availability and b
 
 ## 4.4 AnalysisTemplate
 
-Here's [an analysis template](manifests/analysistemplate.yaml) which measures the CPU consuming in the last 5 minutes in the ping-pong's namespace ("exercises"). This template uses Prometheus to retrieve the metrics, so install it beforehand.
+Here's [an analysis template](manifests/analysistemplate.yaml) which measures the CPU consuming in the last 5 minutes in the ping-pong's namespace ("exercises"). It's used for update control. If the CPU usage rate sum for the namespace increases above a set value (default 0.5 of 1 CPU core) within 5 minutes, revert the update.
+
+This template uses Prometheus to retrieve the metrics, so install it beforehand.
 
 Edit the template if you have another Prometheus address in your cluster, you need FQDN and port of its service.
 

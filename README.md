@@ -51,4 +51,4 @@
 [4.1](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.1/log-output#41-readiness-probe) - Readiness probe for Log output and Ping-pong applications  
 [4.2](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.2/project) - Add probes to the project  
 [4.3](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.3/monitoring) - Write a query that shows the number of pods created by StatefulSets in prometheus namespace  
-[4.4](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.4/ping-pong) - AnalysisTemplate for the Ping-pong app that will follow the CPU usage of all containers in the namespace  
+[4.4](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.4/ping-pong#44-analysistemplate) - AnalysisTemplate for the Ping-pong app that will follow the CPU usage of all containers in the namespace  
