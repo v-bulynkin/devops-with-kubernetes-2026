@@ -91,11 +91,11 @@ kubectl delete -n project -f manifests/cronjob.yaml
 
 Todo-app (URL: your BACKEND_BASE_URL/)
 
-![Todo-app](pics/todo-app-2.2.png)
+![Todo-app](pics/todo-app-4.5.png)
 
 Todo-backend (URL: your BACKEND_BASE_URL/todos)
 
-![Todo-app](pics/todo-backend-2.2.png)
+![Todo-backend](pics/todo-backend-4.5.png)
 
 ### 3.12 monitoring task
 
@@ -132,3 +132,4 @@ However, the project app is not just a normal todo app, it has some additional f
 
 Choose DBaaS if you want speed, reliability, and lower operational overhead. It is ideal for most applications where engineering time is more expensive than cloud prices.  
 Choose Self-managed if you need extreme customization (e.g., specific OS kernel tweaks) or if you have a large-scale, highly optimized platform where the savings on direct infrastructure costs outweigh the increased cost of a dedicated DevOps/DBA team.
+
