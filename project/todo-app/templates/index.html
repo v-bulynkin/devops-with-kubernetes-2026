@@ -92,6 +92,45 @@
             font-weight: bold;
             width: 100%;
             text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .todo-item.done {
+            background-color: #f0f0f0;
+            border-left: 6px solid #999;
+            text-decoration: line-through;
+            color: #666;
+        }
+
+        .todo-text {
+            flex-grow: 1;
+        }
+
+        .mark-done-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+            margin-left: 10px;
+        }
+
+        .mark-done-btn:hover {
+            background-color: #0056b3;
+        }
+
+        .done-label {
+            color: #28a745;
+            font-weight: bold;
+            font-size: 14px;
+            white-space: nowrap;
+            margin-left: 10px;
         }
 
         .caption {
@@ -203,12 +242,49 @@
             todoList.innerHTML = '';
             todos.forEach(todo => {
                 const li = document.createElement('li');
-                li.className = 'todo-item';
-                li.textContent = todo;
+                li.className = 'todo-item' + (todo.done ? ' done' : '');
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'todo-text';
+                textSpan.textContent = todo.task;
+                li.appendChild(textSpan);
+
+                if (todo.done) {
+                    const doneLabel = document.createElement('span');
+                    doneLabel.className = 'done-label';
+                    doneLabel.textContent = 'Done';
+                    li.appendChild(doneLabel);
+                } else {
+                    const btn = document.createElement('button');
+                    btn.className = 'mark-done-btn';
+                    btn.textContent = 'Mark done';
+                    btn.addEventListener('click', () => markDone(todo.id));
+                    li.appendChild(btn);
+                }
+
                 todoList.appendChild(li);
             });
         } catch (err) {
             console.error('Error fetching todos:', err);
+        }
+    }
+
+    async function markDone(id) {
+        try {
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ done: true })
+            });
+            if (response.ok) {
+                await fetchTodos();
+            } else {
+                console.error('Error marking todo as done:', response.statusText);
+            }
+        } catch (err) {
+            console.error('Error marking todo as done:', err);
         }
     }
 

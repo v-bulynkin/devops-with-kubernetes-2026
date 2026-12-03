@@ -43,6 +43,7 @@ db = SQLAlchemy(app)
 class Todo(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     task = db.Column(db.String(255), nullable=False)
+    done = db.Column(db.Boolean, default=False, nullable=False)
 
 # Create tables if they don't exist
 with app.app_context():
@@ -65,9 +66,8 @@ def break_app():
 
 @app.route(BACKEND_SUFFIX, methods=['GET'])
 def get_todos():
-    # Return tasks as a list of strings to maintain compatibility with the existing frontend
     todos = Todo.query.all()
-    return jsonify([todo.task for todo in todos])
+    return jsonify([{"id": todo.id, "task": todo.task, "done": todo.done} for todo in todos])
 
 @app.route(BACKEND_SUFFIX, methods=['POST'])
 def add_todo():
@@ -86,11 +86,26 @@ def add_todo():
         return jsonify({"status": "success"}), 201
     return jsonify({"status": "error"}), 400
 
+@app.route(f"{BACKEND_SUFFIX}/<int:todo_id>", methods=['PUT'])
+def update_todo(todo_id):
+    data = request.get_json()
+    if not data or 'done' not in data:
+        return jsonify({"status": "error", "message": "'done' field is required"}), 400
+
+    todo = Todo.query.get(todo_id)
+    if todo is None:
+        return jsonify({"status": "error", "message": "Todo not found"}), 404
+
+    todo.done = bool(data['done'])
+    db.session.commit()
+    logging.info(f"Updated todo {todo_id}: done={todo.done}")
+    return jsonify({"status": "success"})
+
 # Enable CORS for development purposes
 @app.after_request
 def add_cors_headers(response):
     response.headers.add('Access-Control-Allow-Origin', '*')
-    response.headers.add('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+    response.headers.add('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS')
     response.headers.add('Access-Control-Allow-Headers', 'Content-Type')
     if request.method == 'OPTIONS':
         return response, 204

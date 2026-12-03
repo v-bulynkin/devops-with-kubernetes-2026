@@ -18,9 +18,9 @@ resources:
   # - manifests/cronjob-db-backup.yaml
 images:
   - name: IMG_APP
-    newName: docker.io/bvadocker/todo-app:4.2
+    newName: docker.io/bvadocker/todo-app:4.5
   - name: IMG_BACKEND
-    newName: docker.io/bvadocker/todo-backend:4.2
+    newName: docker.io/bvadocker/todo-backend:4.5
   - name: IMG_DB_BACKUP
     newName: docker.io/bvadocker/todo-db-backup:3.10
 namespace: project
