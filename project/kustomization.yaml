@@ -27,7 +27,7 @@ images:
   - name: IMG_BACKEND
     newName: docker.io/bvadocker/todo-backend:4.6
   - name: IMG_BROADCASTER
-    newName: docker.io/bvadocker/broadcaster:4.6
+    newName: docker.io/bvadocker/todo-broadcaster:4.6
   - name: IMG_DB_BACKUP
     newName: docker.io/bvadocker/todo-db-backup:3.10
 namespace: project
