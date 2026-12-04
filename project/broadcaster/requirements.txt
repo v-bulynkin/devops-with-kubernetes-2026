@@ -1,0 +1,4 @@
+flask
+nats-py
+requests
+PySocks

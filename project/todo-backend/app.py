@@ -1,4 +1,5 @@
 import os
+import json
 import logging
 
 from flask import Flask, request, jsonify
@@ -7,6 +8,36 @@ from flask_sqlalchemy import SQLAlchemy
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 TODO_MAX_LENGTH = int(os.environ.get('TODO_MAX_LENGTH', 140))
+
+# ---------------------------------------------------------------------------
+# NATS integration — publish todo events (fire-and-forget; failures are logged)
+# ---------------------------------------------------------------------------
+try:
+    import nats
+    _nats_url = os.environ.get('NATS_URL', 'nats://nats-svc:4222')
+    _nats_subject = os.environ.get('NATS_SUBJECT', 'todo.events')
+    _nats_client = nats.connect(_nats_url)
+    logging.info("NATS connected at %s", _nats_url)
+except Exception as exc:
+    _nats_client = None
+    logging.warning("NATS connection failed (events will not be published): %s", exc)
+
+
+def _publish_nats_event(event_type, todo_id, task, done):
+    """Publish a todo event to NATS.  Non-blocking; failures are logged."""
+    if _nats_client is None:
+        return
+    try:
+        payload = json.dumps({
+            "event": event_type,
+            "id": todo_id,
+            "task": task,
+            "done": done,
+        })
+        _nats_client.publish(_nats_subject, payload.encode("utf-8"))
+        logging.info("Published %s event for todo #%s to NATS", event_type, todo_id)
+    except Exception as exc:
+        logging.error("Failed to publish %s event for todo #%s: %s", event_type, todo_id, exc)
 
 # Application health state
 is_healthy = True
@@ -83,6 +114,7 @@ def add_todo():
         new_todo = Todo(task=todo_task)
         db.session.add(new_todo)
         db.session.commit()
+        _publish_nats_event("created", new_todo.id, todo_task, new_todo.done)
         return jsonify({"status": "success"}), 201
     return jsonify({"status": "error"}), 400
 
@@ -99,6 +131,7 @@ def update_todo(todo_id):
     todo.done = bool(data['done'])
     db.session.commit()
     logging.info(f"Updated todo {todo_id}: done={todo.done}")
+    _publish_nats_event("updated", todo.id, todo.task, todo.done)
     return jsonify({"status": "success"})
 
 # Enable CORS for development purposes

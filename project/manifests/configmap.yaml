@@ -19,3 +19,17 @@ data:
   DB_USER: "postgres"
   DB_PORT: "5432"
   TODO_MAX_LENGTH: "140" # default 140
+
+  # NATS
+  NATS_URL: "nats://my-nats.nats.svc.cluster.local:4222"
+  NATS_SUBJECT: "todo.events"
+  NATS_QUEUE: "broadcaster-queue"
+
+  # Broadcaster
+  BROADCASTER_PORT: "5000"
+  # Telegram webhook (https://api.telegram.org/bot/sendMessage) or HTTP endpoint.
+  # The BROADCASTER_AUTH_TOKEN secret will be added to the word "bot".
+  EXTERNAL_SERVICE_URL: "https://api.telegram.org/bot/sendMessage"
+  EXTERNAL_SERVICE_TIMEOUT: "5"
+  HEALTH_CHECK_INTERVAL: "30"
+  PROXY_URL: "socks5://192.168.1.6:9050" # e.g. socks5://proxy-host:1080
