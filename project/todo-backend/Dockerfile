@@ -33,5 +33,4 @@ ENV BACKEND_SUFFIX=/todos
 
 EXPOSE 5000
 
-# Increase open file limit to prevent fsnotify watcher errors
-CMD ["sh", "-c", "ulimit -n 4096 && exec python app.py"]
+CMD ["python", "app.py"]
