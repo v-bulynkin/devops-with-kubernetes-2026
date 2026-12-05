@@ -196,25 +196,35 @@ class _NatsSubscriber:
         self.nc = None
         self.loop = None
         self._connected = False
+        self._ready_event = threading.Event()
         self._start_loop()
 
     def _start_loop(self):
         self.loop = asyncio.new_event_loop()
         def run_loop():
             asyncio.set_event_loop(self.loop)
+            try:
+                # Connect before entering forever loop
+                self.loop.run_until_complete(self._connect())
+            except Exception as exc:
+                logger.error("Failed to connect to NATS: %s", exc)
+            finally:
+                self._ready_event.set()
+            # Keep loop alive for NATS background tasks (pings, reconnects)
             self.loop.run_forever()
+
         t = threading.Thread(target=run_loop, daemon=True)
         t.start()
-        try:
-            self.loop.run_until_complete(self._connect())
-        except Exception as exc:
-            self.nc = None
+
+        # Wait for connection to be established (with a timeout)
+        if not self._ready_event.wait(timeout=10):
+            logger.error("NATS connection timed out")
             self._connected = False
-            logger.error("Failed to connect to NATS: %s", exc)
+        else:
+            self._connected = True
 
     async def _connect(self):
         self.nc = await nats.connect(self.url)
-        self._connected = True
         logger.info("Connected to NATS at %s", self.url)
         await self.nc.subscribe(
             self.subject,
@@ -226,15 +236,10 @@ class _NatsSubscriber:
             self.subject, self.queue,
         )
 
-    @property
-    def is_connected(self):
-        return self._connected and self.nc is not None
-
     def close(self):
-        if self.nc is not None:
-            coro = self.nc.close()
+        if self.loop is not None and not self.loop.is_closed():
             try:
-                asyncio.run_coroutine_threadsafe(coro, self.loop).result(timeout=2.0)
+                self.loop.call_soon_threadsafe(self.loop.stop)
             except Exception:
                 pass
             self._connected = False
@@ -243,8 +248,7 @@ class _NatsSubscriber:
 
 def _start_nats_subscriber():
     """Connect to NATS and subscribe to todo events (queue group)."""
-    _nats_subscriber = _NatsSubscriber(NATS_URL, NATS_SUBJECT, NATS_QUEUE, _handle_todo_message)
-    return _nats_subscriber
+    return _NatsSubscriber(NATS_URL, NATS_SUBJECT, NATS_QUEUE, _handle_todo_message)
 
 
 def _shutdown():
@@ -267,7 +271,7 @@ def main():
 
     # Start NATS subscriber (blocks until connected or fails)
     _shutdown.subscriber = _start_nats_subscriber()
-    _nats_connected = _shutdown.subscriber.is_connected
+    _nats_connected = _shutdown.subscriber._connected
 
     # Background thread for external service health checks
     health_thread = threading.Thread(target=_check_external_service, daemon=True)
@@ -279,7 +283,7 @@ def main():
     atexit.register(_shutdown)
 
     logger.info("Broadcaster starting on port %d", BROADCASTER_PORT)
-    app.run(host="0.0.0.0", port=BROADCASTER_PORT)
+    app.run(host="0.0.0.0", port=BROADCASTER_PORT, use_reloader=False)
 
 
 if __name__ == "__main__":
