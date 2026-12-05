@@ -285,6 +285,10 @@ def main():
     atexit.register(_shutdown)
 
     logger.info("Broadcaster starting on port %d", BROADCASTER_PORT)
+    # Suppress Werkzeug stderr warnings (fsnotify, etc.) by redirecting to a null logger
+    werkzeug_logger = logging.getLogger('werkzeug')
+    werkzeug_logger.handlers = []
+    werkzeug_logger.addHandler(logging.StreamHandler(open(os.devnull, 'w')))
     app.run(host="0.0.0.0", port=BROADCASTER_PORT, use_reloader=False, use_debugger=False)
 
 

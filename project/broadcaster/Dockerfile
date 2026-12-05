@@ -16,9 +16,6 @@ COPY . .
 
 ENV PATH=/root/.local/bin:$PATH
 
-# Disable Werkzeug file watcher (avoids fsnotify errors in containers)
-ENV WERKZEUG_RUN_MAIN=true
-
 # Defaults - override via ConfigMap / env
 ENV NATS_URL=nats://nats-svc:4222
 ENV NATS_SUBJECT=todo.events
