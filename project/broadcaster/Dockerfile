@@ -1,4 +1,4 @@
-﻿# Stage 1: Build stage
+# Stage 1: Build stage
 FROM python:3.12-alpine AS builder
 
 WORKDIR /build
@@ -15,6 +15,9 @@ COPY --from=builder /root/.local /root/.local
 COPY . .
 
 ENV PATH=/root/.local/bin:$PATH
+
+# Disable Werkzeug file watcher (avoids fsnotify errors in containers)
+ENV WERKZEUG_RUN_MAIN=true
 
 # Defaults - override via ConfigMap / env
 ENV NATS_URL=nats://nats-svc:4222

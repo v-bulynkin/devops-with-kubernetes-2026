@@ -285,7 +285,7 @@ def main():
     atexit.register(_shutdown)
 
     logger.info("Broadcaster starting on port %d", BROADCASTER_PORT)
-    app.run(host="0.0.0.0", port=BROADCASTER_PORT, use_reloader=False)
+    app.run(host="0.0.0.0", port=BROADCASTER_PORT, use_reloader=False, use_debugger=False)
 
 
 if __name__ == "__main__":
