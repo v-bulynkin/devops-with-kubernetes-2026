@@ -93,6 +93,7 @@ jobs:
           # Broadcaster secret for Telegram/HTTP endpoint token
           kubectl create secret generic broadcaster-secret -n $SAFE_NAME \
             --from-literal=BROADCASTER_AUTH_TOKEN=${{ secrets.BROADCASTER_AUTH_TOKEN }} \
+            --from-literal=BROADCASTER_CHAT_ID=${{ secrets.BROADCASTER_CHAT_ID }} \
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy to Kubernetes

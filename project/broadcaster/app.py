@@ -29,9 +29,10 @@ NATS_SUBJECT = os.environ.get("NATS_SUBJECT", "todo.events")
 NATS_QUEUE = os.environ.get("NATS_QUEUE", "broadcaster-queue")
 
 EXTERNAL_SERVICE_URL = os.environ.get("EXTERNAL_SERVICE_URL", "")
-EXTERNAL_SERVICE_TIMEOUT = int(os.environ.get("EXTERNAL_SERVICE_TIMEOUT", "5"))
+EXTERNAL_SERVICE_TIMEOUT = int(os.environ.get("EXTERNAL_SERVICE_TIMEOUT", "30"))
 BROADCASTER_AUTH_TOKEN = os.environ.get("BROADCASTER_AUTH_TOKEN", "")
 PROXY_URL = os.environ.get("PROXY_URL", "")
+BROADCASTER_CHAT_ID = os.environ.get("BROADCASTER_CHAT_ID", "")
 
 HEALTH_CHECK_INTERVAL = int(os.environ.get("HEALTH_CHECK_INTERVAL", "30"))
 
@@ -150,24 +151,28 @@ def _handle_todo_message(msg):
         )
         return
 
-    payload = {
-        "user": "bot",
-        "message": f"A todo was {event_type}: {task} (done={done})",
-    }
-
-    # Build request URL and headers based on auth token
+    # Build request URL, headers, and payload based on target service
     request_url = EXTERNAL_SERVICE_URL
     headers = {"Content-Type": "application/json"}
+    message_text = f"A todo was {event_type}: {task} (done={done})"
 
-    if BROADCASTER_AUTH_TOKEN and "api.telegram.org" in EXTERNAL_SERVICE_URL:
-        # Telegram: token goes into the URL path
-        request_url = EXTERNAL_SERVICE_URL.replace(
-            "api.telegram.org/bot",
-            f"api.telegram.org/bot{BROADCASTER_AUTH_TOKEN}",
-        )
-    elif BROADCASTER_AUTH_TOKEN:
-        # Generic endpoint: token as Bearer header
-        headers["Authorization"] = f"Bearer {BROADCASTER_AUTH_TOKEN}"
+    if "api.telegram.org" in EXTERNAL_SERVICE_URL:
+        # Telegram Bot API format
+        if BROADCASTER_AUTH_TOKEN:
+            request_url = EXTERNAL_SERVICE_URL.replace(
+                "api.telegram.org/bot",
+                f"api.telegram.org/bot{BROADCASTER_AUTH_TOKEN}",
+            )
+        if BROADCASTER_CHAT_ID:
+            payload = {"chat_id": BROADCASTER_CHAT_ID, "text": message_text}
+        else:
+            logger.warning("Telegram URL used but BROADCASTER_CHAT_ID is not set")
+            return
+    else:
+        # Generic HTTP endpoint format
+        payload = {"user": "bot", "message": message_text}
+        if BROADCASTER_AUTH_TOKEN:
+            headers["Authorization"] = f"Bearer {BROADCASTER_AUTH_TOKEN}"
 
     try:
         resp = requests.post(
