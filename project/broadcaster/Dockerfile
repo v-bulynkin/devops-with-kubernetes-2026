@@ -27,4 +27,5 @@ ENV BROADCASTER_PORT=5000
 
 EXPOSE 5000
 
-CMD ["python", "app.py"]
+# Increase open file limit to prevent fsnotify watcher errors
+CMD ["sh", "-c", "ulimit -n 4096 && exec python app.py"]
