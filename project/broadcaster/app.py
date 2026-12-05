@@ -15,6 +15,7 @@ import threading
 import time
 import atexit
 import signal
+import asyncio
 
 import requests
 import nats
@@ -39,8 +40,8 @@ BROADCASTER_PORT = int(os.environ.get("BROADCASTER_PORT", "5000"))
 # ---------------------------------------------------------------------------
 # Runtime state
 # ---------------------------------------------------------------------------
-nc = None  # NATS connection
-external_healthy = True  # Assume healthy until first check fails
+_nats_connected = False
+external_healthy = True
 health_check_running = True
 
 logging.basicConfig(
@@ -67,7 +68,7 @@ def healthz():
 @app.route("/readyz", methods=["GET"])
 def readyz():
     """Readiness probe — NATS connection is alive."""
-    if nc is not None and nc.is_connected:
+    if _nats_connected:
         return jsonify({"status": "ready"}), 200
     return jsonify({"status": "not_ready", "reason": "NATS disconnected"}), 503
 
@@ -76,7 +77,7 @@ def readyz():
 def health():
     """Detailed health info (for monitoring / debugging)."""
     return jsonify({
-        "nats_connected": nc is not None and nc.is_connected,
+        "nats_connected": _nats_connected,
         "external_service_healthy": external_healthy,
         "external_service_url": EXTERNAL_SERVICE_URL,
     }), 200
@@ -183,26 +184,67 @@ def _handle_todo_message(msg):
 
 
 # ---------------------------------------------------------------------------
-# NATS subscriber (background thread)
+# NATS subscriber (async wrapper for nats-py 2.x)
 # ---------------------------------------------------------------------------
-def _start_nats_subscriber():
-    """Connect to NATS and subscribe to todo events (queue group)."""
-    global nc
-    try:
-        nc = nats.connect(NATS_URL)
-        logger.info("Connected to NATS at %s", NATS_URL)
-        nc.subscribe(
-            NATS_SUBJECT,
-            queue=NATS_QUEUE,
-            cb=_handle_todo_message,
+class _NatsSubscriber:
+    """Wraps async nats-py 2.x client for use in synchronous Flask app."""
+    def __init__(self, url, subject, queue, callback):
+        self.url = url
+        self.subject = subject
+        self.queue = queue
+        self.callback = callback
+        self.nc = None
+        self.loop = None
+        self._connected = False
+        self._start_loop()
+
+    def _start_loop(self):
+        self.loop = asyncio.new_event_loop()
+        def run_loop():
+            asyncio.set_event_loop(self.loop)
+            self.loop.run_forever()
+        t = threading.Thread(target=run_loop, daemon=True)
+        t.start()
+        try:
+            self.loop.run_until_complete(self._connect())
+        except Exception as exc:
+            self.nc = None
+            self._connected = False
+            logger.error("Failed to connect to NATS: %s", exc)
+
+    async def _connect(self):
+        self.nc = await nats.connect(self.url)
+        self._connected = True
+        logger.info("Connected to NATS at %s", self.url)
+        await self.nc.subscribe(
+            self.subject,
+            queue=self.queue,
+            cb=self.callback,
         )
         logger.info(
             "Subscribed to '%s' (queue='%s') — ready to process todo events",
-            NATS_SUBJECT, NATS_QUEUE,
+            self.subject, self.queue,
         )
-    except Exception as exc:
-        logger.error("Failed to connect to NATS: %s", exc)
-        sys.exit(1)
+
+    @property
+    def is_connected(self):
+        return self._connected and self.nc is not None
+
+    def close(self):
+        if self.nc is not None:
+            coro = self.nc.close()
+            try:
+                asyncio.run_coroutine_threadsafe(coro, self.loop).result(timeout=2.0)
+            except Exception:
+                pass
+            self._connected = False
+            logger.info("NATS connection closed")
+
+
+def _start_nats_subscriber():
+    """Connect to NATS and subscribe to todo events (queue group)."""
+    _nats_subscriber = _NatsSubscriber(NATS_URL, NATS_SUBJECT, NATS_QUEUE, _handle_todo_message)
+    return _nats_subscriber
 
 
 def _shutdown():
@@ -210,22 +252,24 @@ def _shutdown():
     global health_check_running
     logger.info("Shutting down broadcaster ...")
     health_check_running = False
-    if nc is not None:
+    if hasattr(_shutdown, 'subscriber') and _shutdown.subscriber is not None:
         try:
-            nc.close()
+            _shutdown.subscriber.close()
         except Exception:
             pass
-        logger.info("NATS connection closed")
 
 
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 def main():
-    # Background threads
-    nats_thread = threading.Thread(target=_start_nats_subscriber, daemon=True)
-    nats_thread.start()
+    global _nats_connected
 
+    # Start NATS subscriber (blocks until connected or fails)
+    _shutdown.subscriber = _start_nats_subscriber()
+    _nats_connected = _shutdown.subscriber.is_connected
+
+    # Background thread for external service health checks
     health_thread = threading.Thread(target=_check_external_service, daemon=True)
     health_thread.start()
 
