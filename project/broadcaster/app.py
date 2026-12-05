@@ -225,12 +225,13 @@ class _NatsSubscriber:
     async def _run_nats(self):
         self.nc = await nats.connect(self.url)
         logger.info("Connected to NATS at %s", self.url)
+        sub = await self.nc.subscribe(self.subject, queue=self.queue)
         logger.info(
             "Subscribed to '%s' (queue='%s') — ready to process todo events",
             self.subject, self.queue,
         )
-        # nats-py 2.x requires async iteration for subscriptions
-        async for msg in self.nc.subscribe(self.subject, queue=self.queue):
+        # nats-py 2.x: subscribe() returns a coroutine; await it to get the subscription
+        async for msg in sub:
             self.callback(msg)
 
     def close(self):
