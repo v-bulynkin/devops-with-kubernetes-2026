@@ -204,14 +204,13 @@ class _NatsSubscriber:
         def run_loop():
             asyncio.set_event_loop(self.loop)
             try:
-                # Connect before entering forever loop
-                self.loop.run_until_complete(self._connect())
+                self.loop.run_until_complete(self._run_nats())
+            except asyncio.CancelledError:
+                pass
             except Exception as exc:
-                logger.error("Failed to connect to NATS: %s", exc)
+                logger.error("NATS loop error: %s", exc)
             finally:
                 self._ready_event.set()
-            # Keep loop alive for NATS background tasks (pings, reconnects)
-            self.loop.run_forever()
 
         t = threading.Thread(target=run_loop, daemon=True)
         t.start()
@@ -223,18 +222,16 @@ class _NatsSubscriber:
         else:
             self._connected = True
 
-    async def _connect(self):
+    async def _run_nats(self):
         self.nc = await nats.connect(self.url)
         logger.info("Connected to NATS at %s", self.url)
-        await self.nc.subscribe(
-            self.subject,
-            queue=self.queue,
-            cb=self.callback,
-        )
         logger.info(
             "Subscribed to '%s' (queue='%s') — ready to process todo events",
             self.subject, self.queue,
         )
+        # nats-py 2.x requires async iteration for subscriptions
+        async for msg in self.nc.subscribe(self.subject, queue=self.queue):
+            self.callback(msg)
 
     def close(self):
         if self.loop is not None and not self.loop.is_closed():
