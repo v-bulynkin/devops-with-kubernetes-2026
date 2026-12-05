@@ -230,6 +230,10 @@ class _NatsSubscriber:
             "Subscribed to '%s' (queue='%s') — ready to process todo events",
             self.subject, self.queue,
         )
+        # Signal readiness immediately after subscription, before the infinite loop
+        self._connected = True
+        self._ready_event.set()
+
         # nats-py 2.x: iterate over sub.messages (asyncio.Queue), not the Subscription itself
         async for msg in sub.messages:
             self.callback(msg)
