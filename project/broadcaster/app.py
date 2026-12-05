@@ -1,5 +1,5 @@
 """
-Broadcaster service - receives todo events from NATS and forwards them
+Broadcaster service — receives todo events from NATS and forwards them
 to an external notification service (generic HTTP POST).
 
 Scaling: uses NATS queue groups so that each message is delivered to
@@ -49,6 +49,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Suppress Werkzeug request logs (GET /healthz, etc.) — only errors remain
+logging.getLogger('werkzeug').setLevel(logging.ERROR)
+
 # ---------------------------------------------------------------------------
 # Flask app (liveness / readiness probes + /health info)
 # ---------------------------------------------------------------------------
@@ -57,13 +60,13 @@ app = Flask(__name__)
 
 @app.route("/healthz", methods=["GET"])
 def healthz():
-    """Liveness probe - the process is alive."""
+    """Liveness probe — the process is alive."""
     return jsonify({"status": "ok"}), 200
 
 
 @app.route("/readyz", methods=["GET"])
 def readyz():
-    """Readiness probe - NATS connection is alive."""
+    """Readiness probe — NATS connection is alive."""
     if nc is not None and nc.is_connected:
         return jsonify({"status": "ready"}), 200
     return jsonify({"status": "not_ready", "reason": "NATS disconnected"}), 503
@@ -86,7 +89,7 @@ def _check_external_service():
     """Periodically probe the external service root URL."""
     global external_healthy
     if not EXTERNAL_SERVICE_URL:
-        logger.warning("EXTERNAL_SERVICE_URL is not set - cannot verify health")
+        logger.warning("EXTERNAL_SERVICE_URL is not set — cannot verify health")
         external_healthy = False
         return
 
@@ -134,14 +137,14 @@ def _handle_todo_message(msg):
 
     if not external_healthy:
         logger.warning(
-            "Dropping %s event for todo #%s - external service unhealthy",
+            "Dropping %s event for todo #%s — external service unhealthy",
             event_type, todo_id,
         )
         return
 
     if not EXTERNAL_SERVICE_URL:
         logger.warning(
-            "Dropping %s event for todo #%s - EXTERNAL_SERVICE_URL not configured",
+            "Dropping %s event for todo #%s — EXTERNAL_SERVICE_URL not configured",
             event_type, todo_id,
         )
         return
@@ -174,7 +177,7 @@ def _handle_todo_message(msg):
             proxies={"http": PROXY_URL, "https": PROXY_URL} if PROXY_URL else None,
         )
         resp.raise_for_status()
-        logger.info("Forwarded %s event for todo #%s - HTTP %s", event_type, todo_id, resp.status_code)
+        logger.info("Forwarded %s event for todo #%s — HTTP %s", event_type, todo_id, resp.status_code)
     except requests.RequestException as exc:
         logger.error("Failed to forward %s event for todo #%s: %s", event_type, todo_id, exc)
 
@@ -194,7 +197,7 @@ def _start_nats_subscriber():
             cb=_handle_todo_message,
         )
         logger.info(
-            "Subscribed to '%s' (queue='%s') - ready to process todo events",
+            "Subscribed to '%s' (queue='%s') — ready to process todo events",
             NATS_SUBJECT, NATS_QUEUE,
         )
     except Exception as exc:

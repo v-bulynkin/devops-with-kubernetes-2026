@@ -7,6 +7,9 @@ from flask_sqlalchemy import SQLAlchemy
 
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+# Suppress Werkzeug request logs (GET /todos, /healthz, etc.) — only errors remain
+logging.getLogger('werkzeug').setLevel(logging.ERROR)
 TODO_MAX_LENGTH = int(os.environ.get('TODO_MAX_LENGTH', 140))
 
 # ---------------------------------------------------------------------------
