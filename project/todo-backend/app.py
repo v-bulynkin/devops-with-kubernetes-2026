@@ -12,32 +12,61 @@ TODO_MAX_LENGTH = int(os.environ.get('TODO_MAX_LENGTH', 140))
 # ---------------------------------------------------------------------------
 # NATS integration — publish todo events (fire-and-forget; failures are logged)
 # ---------------------------------------------------------------------------
-try:
-    import nats
-    _nats_url = os.environ.get('NATS_URL', 'nats://nats-svc:4222')
-    _nats_subject = os.environ.get('NATS_SUBJECT', 'todo.events')
-    _nats_client = nats.connect(_nats_url)
-    logging.info("NATS connected at %s", _nats_url)
-except Exception as exc:
-    _nats_client = None
-    logging.warning("NATS connection failed (events will not be published): %s", exc)
+import asyncio
+import threading
+import nats
+
+class _NatsPublisher:
+    """Wraps async nats-py 2.x client for use in synchronous Flask app."""
+    def __init__(self, url, subject):
+        self.url = url
+        self.subject = subject
+        self.nc = None
+        self.loop = None
+        self._start_loop()
+
+    def _start_loop(self):
+        self.loop = asyncio.new_event_loop()
+        def run_loop():
+            asyncio.set_event_loop(self.loop)
+            self.loop.run_forever()
+        t = threading.Thread(target=run_loop, daemon=True)
+        t.start()
+        try:
+            self.loop.run_until_complete(self._connect())
+        except Exception as exc:
+            self.nc = None
+            logging.warning("NATS connection failed (events will not be published): %s", exc)
+
+    async def _connect(self):
+        self.nc = await nats.connect(self.url)
+        logging.info("NATS connected at %s", self.url)
+
+    def publish(self, event_type, todo_id, task, done):
+        if self.nc is None:
+            return
+        try:
+            payload = json.dumps({
+                "event": event_type,
+                "id": todo_id,
+                "task": task,
+                "done": done,
+            })
+            coro = self.nc.publish(self.subject, payload.encode("utf-8"))
+            future = asyncio.run_coroutine_threadsafe(coro, self.loop)
+            future.result(timeout=2.0)
+            logging.info("Published %s event for todo #%s to NATS", event_type, todo_id)
+        except Exception as exc:
+            logging.error("Failed to publish %s event for todo #%s: %s", event_type, todo_id, exc)
+
+_nats_url = os.environ.get('NATS_URL', 'nats://nats-svc:4222')
+_nats_subject = os.environ.get('NATS_SUBJECT', 'todo.events')
+_nats_publisher = _NatsPublisher(_nats_url, _nats_subject)
 
 
 def _publish_nats_event(event_type, todo_id, task, done):
     """Publish a todo event to NATS.  Non-blocking; failures are logged."""
-    if _nats_client is None:
-        return
-    try:
-        payload = json.dumps({
-            "event": event_type,
-            "id": todo_id,
-            "task": task,
-            "done": done,
-        })
-        _nats_client.publish(_nats_subject, payload.encode("utf-8"))
-        logging.info("Published %s event for todo #%s to NATS", event_type, todo_id)
-    except Exception as exc:
-        logging.error("Failed to publish %s event for todo #%s: %s", event_type, todo_id, exc)
+    _nats_publisher.publish(event_type, todo_id, task, done)
 
 # Application health state
 is_healthy = True
@@ -124,7 +153,7 @@ def update_todo(todo_id):
     if not data or 'done' not in data:
         return jsonify({"status": "error", "message": "'done' field is required"}), 400
 
-    todo = Todo.query.get(todo_id)
+    todo = db.session.get(Todo, todo_id)
     if todo is None:
         return jsonify({"status": "error", "message": "Todo not found"}), 404
 
