@@ -30,16 +30,21 @@ class _NatsPublisher:
 
     def _start_loop(self):
         self.loop = asyncio.new_event_loop()
+        self._ready_event = threading.Event()
         def run_loop():
             asyncio.set_event_loop(self.loop)
+            try:
+                self.loop.run_until_complete(self._connect())
+            except Exception as exc:
+                logging.warning("NATS connection failed (events will not be published): %s", exc)
+            finally:
+                self._ready_event.set()
             self.loop.run_forever()
         t = threading.Thread(target=run_loop, daemon=True)
         t.start()
-        try:
-            self.loop.run_until_complete(self._connect())
-        except Exception as exc:
+        if not self._ready_event.wait(timeout=10):
             self.nc = None
-            logging.warning("NATS connection failed (events will not be published): %s", exc)
+            logging.warning("NATS connection timed out")
 
     async def _connect(self):
         self.nc = await nats.connect(self.url)
