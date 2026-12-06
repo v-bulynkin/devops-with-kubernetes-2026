@@ -1,14 +1,44 @@
 # The project
 
-**Todo-app** is to serve the HTML and JavaScript to the browser. Also, the logic for serving random pictures and caching those remains in that service. Takes care of the todo items.
+**Todo-app** serves HTML and JavaScript to the browser. It handles the UI for todo items, including adding, marking as done, and deleting tasks. It also caches random pictures.
 
-**Todo-backend** have a GET /todos endpoint for fetching the list of todos and a POST /todos endpoint for creating a new todo. The todos are saved in Postgres DB.
+**Todo-backend** is the REST API for todo items. It supports `GET`, `POST`, `PUT`, and `DELETE` operations. Todos are saved in a PostgreSQL database. When a todo is created, updated, or deleted, the backend publishes an event to **NATS**.
+
+**Broadcaster** is a notification service. It subscribes to NATS messages and forwards them to an external service (e.g., Telegram or a generic HTTP webhook). It uses NATS queue groups to ensure that each message is processed by exactly one replica, preventing duplicate notifications even when scaled up.
 
 All objects in the project are located in the "project" namespace in Kubernetes.
 
+## Architecture
+
+```
+[User] <-> [Todo-app] <-> [Todo-backend] <-> [PostgreSQL]
+                        |
+                        | (publishes events)
+                        v
+                       [NATS]
+                        |
+                        | (subscribes via queue group)
+                        v
+                   [Broadcaster]
+                        |
+                        | (HTTP POST)
+                        v
+              [External Service (Telegram/Webhook)]
+```
+
+### How it works
+
+1. **User action**: A user creates, completes, or deletes a todo via the frontend.
+2. **Backend processing**: `todo-backend` saves changes to PostgreSQL and publishes a JSON event to NATS (`created`, `updated`, or `deleted`).
+3. **Event distribution**: NATS delivers the message to exactly one `broadcaster` pod (thanks to queue groups).
+4. **Notification**: `broadcaster` forwards the event to the configured external service.
+   - For **Telegram**: sends `{"chat_id": "...", "text": "A todo was created: ..."}`
+   - For **Generic HTTP**: sends `{"user": "bot", "message": "..."}`
+5. **Health & Safety**: Broadcaster only sends notifications if both NATS and the external service are healthy. Occasional message loss is acceptable, but duplicates are strictly prevented.
+
 ## Start / stop
 
-In `manifests/configmap.yaml` you must set BACKEND_BASE_URL environment variable which point to your base backend URL, for example, http://example.com:1234.
+In `manifests/configmap.yaml` you must set `BACKEND_BASE_URL` environment variable which points to your base backend URL, for example, `http://example.com:1234`.
 
 After it's completed, start the application:
 
@@ -20,7 +50,7 @@ If you use cloud k8s:
 
 - Change `storageClassName` in StatefulSet and PVC manifests to provider's (Timeweb: `storageClassName: nvme.network-drives.csi.timeweb.cloud`)
 - Replace Ingress to GatewayClass + Gateway + route in kustomization.yaml.
-- Once the external IP of your gateway is known, you will need to change BACKEND_BASE_URL in the ConfigMap accordingly and restart the deployments.
+- Once the external IP of your gateway is known, you will need to change `BACKEND_BASE_URL` in the ConfigMap accordingly and restart the deployments.
 
 Stop and keep persistent data:
 ```
@@ -35,9 +65,9 @@ kubectl delete -k .
 
 ### 4.2 Liveness and readiness probes
 
-Todo-app: liveness checks /, readiness checks backend (`http://todo-backend-svc:5000/todos`) availability.
-
-Todo-backend: liveness checks /healthz, readiness checks database availability (`nc -z $DB_HOST $DB_PORT`).
+- **Todo-app**: liveness checks `/`, readiness checks backend (`http://todo-backend-svc:5000/todos`) availability.
+- **Todo-backend**: liveness checks `/healthz`, readiness checks database availability (`nc -z $DB_HOST $DB_PORT`).
+- **Broadcaster**: liveness checks `/healthz`, readiness checks NATS connection status (`/readyz`).
 
 ### Github actions
 
@@ -53,6 +83,8 @@ You need to set the following environment variables and secrets in Github:
 - Secret: AWS_SECRET_ACCESS_KEY ("Password" for DB backup to S3 bucket)
 - Secret: S3_BUCKET_NAME (S3 Bucket name)
 - Secret: S3_URL (S3 URL)
+- Secret: BROADCASTER_AUTH_TOKEN (Telegram bot token or API key for external service)
+- Secret: BROADCASTER_CHAT_ID (Telegram chat ID for notifications)
 
 If you create a branch in Github, the workflow makes a new namespace with the same name and deploy the app into it. The main branch is still be deployed in the namespace "project".  
 If the branch has been deleted, another workflow removes its relative namespace (except "project").
@@ -77,7 +109,7 @@ There's a [CronJob](manifests/cronjob-db-backup.yaml) which makes daily (1:00 AM
 
 ## Resources limits and autoscaling
 
-There are resources limits for todo-app and todo-backend pods: 100m CPU (10% of one core) and 100Mi memory. When these thresholds are exceeded, another pod is deployed. Maximum quantity of each pod replicas is 5. If the load has dropped below the 50% of the limit, extra pods will be removed in 5 minutes.
+There are resources limits for todo-app, todo-backend, and broadcaster pods. When these thresholds are exceeded, another pod is deployed. Maximum quantity of each pod replicas is 5. If the load has dropped below the 50% of the limit, extra pods will be removed in 5 minutes.
 
 ## Misc
 
