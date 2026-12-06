@@ -171,6 +171,19 @@ def update_todo(todo_id):
     _publish_nats_event("updated", todo.id, todo.task, todo.done)
     return jsonify({"status": "success"})
 
+@app.route(f"{BACKEND_SUFFIX}/<int:todo_id>", methods=['DELETE'])
+def delete_todo(todo_id):
+    todo = db.session.get(Todo, todo_id)
+    if todo is None:
+        return jsonify({"status": "error", "message": "Todo not found"}), 404
+
+    task_text = todo.task
+    db.session.delete(todo)
+    db.session.commit()
+    logging.info(f"Deleted todo {todo_id}: '{task_text}'")
+    _publish_nats_event("deleted", todo.id, task_text, False)
+    return jsonify({"status": "success"})
+
 # Enable CORS for development purposes
 @app.after_request
 def add_cors_headers(response):

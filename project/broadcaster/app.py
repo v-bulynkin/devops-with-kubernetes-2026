@@ -154,7 +154,16 @@ def _handle_todo_message(msg):
     # Build request URL, headers, and payload based on target service
     request_url = EXTERNAL_SERVICE_URL
     headers = {"Content-Type": "application/json"}
-    message_text = f"A todo was {event_type}: {task} (done={done})"
+
+    # Build human-readable message
+    if event_type == "created":
+        message_text = f"A todo was created: {task}"
+    elif event_type == "updated":
+        message_text = f"A todo was completed: {task}"
+    elif event_type == "deleted":
+        message_text = f"A todo was deleted: {task}"
+    else:
+        message_text = f"A todo was {event_type}: {task}"
 
     if "api.telegram.org" in EXTERNAL_SERVICE_URL:
         # Telegram Bot API format
