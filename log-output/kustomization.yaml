@@ -6,8 +6,8 @@ resources:
 - manifests/configmap.yaml
 - manifests/deployment.yaml
 - manifests/service.yaml
-- manifests/gatewayclass.yaml
-- manifests/gateway.yaml
+# - manifests/gatewayclass.yaml
+# - manifests/gateway.yaml
 - manifests/route.yaml
 images:
 - name: IMG_READER

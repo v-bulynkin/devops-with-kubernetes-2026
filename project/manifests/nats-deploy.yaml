@@ -27,15 +27,16 @@ spec:
             limits:
               cpu: "200m"
               memory: "256Mi"
-          livenessProbe:
-            initialDelaySeconds: 5
-            periodSeconds: 10
+          startupProbe:
             httpGet:
-              path: /healthz?js-server-only=true
+              path: /healthz
+              port: 8222
+            failureThreshold: 90
+          livenessProbe:
+            httpGet:
+              path: /healthz?js-enabled-only=true
               port: 8222
           readinessProbe:
-            initialDelaySeconds: 5
-            periodSeconds: 5
             httpGet:
               path: /healthz?js-server-only=true
               port: 8222

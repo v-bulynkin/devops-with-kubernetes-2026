@@ -4,7 +4,8 @@ metadata:
   name: todo-app-route
 spec:
   parentRefs:
-    - name: todo-app-gateway
+    - name: eg
+      namespace: envoy-gateway-system
   rules:
     - matches:
         - path:
@@ -31,6 +32,13 @@ spec:
         - path:
             type: PathPrefix
             value: /
+      backendRefs:
+        - name: todo-app-svc
+          port: 5000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /argocd
       backendRefs:
         - name: todo-app-svc
           port: 5000

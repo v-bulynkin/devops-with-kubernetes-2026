@@ -5,8 +5,8 @@ metadata:
   namespace: monitoring
 spec:
   parentRefs:
-    - name: monitoring-gateway
-      namespace: monitoring
+    - name: eg
+      namespace: envoy-gateway-system
   rules:
     - matches:
         - path:

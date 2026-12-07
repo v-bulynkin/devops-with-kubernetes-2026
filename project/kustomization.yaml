@@ -17,8 +17,8 @@ resources:
   - manifests/todo-app-svc.yaml
   - manifests/broadcaster-svc.yaml
   # - manifests/ingress.yaml
-  - manifests/gatewayclass.yaml
-  - manifests/gateway.yaml
+  # - manifests/gatewayclass.yaml
+  # - manifests/gateway.yaml
   - manifests/route.yaml
   # - manifests/cronjob-db-backup.yaml
 images:
