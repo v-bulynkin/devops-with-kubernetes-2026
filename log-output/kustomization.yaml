@@ -1,17 +1,21 @@
-resources:
-  - manifests/namespace.yaml
-  - manifests/pv.yaml
-  - manifests/pvc.yaml
-  - manifests/configmap.yaml
-  - manifests/deployment.yaml
-  - manifests/service.yaml
   # - manifests/ingress.yaml
-  - manifests/gatewayclass.yaml
-  - manifests/gateway.yaml
-  - manifests/route.yaml
+resources:
+- manifests/namespace.yaml
+- manifests/pv.yaml
+- manifests/pvc.yaml
+- manifests/configmap.yaml
+- manifests/deployment.yaml
+- manifests/service.yaml
+- manifests/gatewayclass.yaml
+- manifests/gateway.yaml
+- manifests/route.yaml
 images:
-  - name: IMG_READER
-    newName: bvadocker/log-output-reader:2.5
-  - name: IMG_WRITER
-    newName: bvadocker/log-output-writer:2.1
+- name: IMG_READER
+  newName: bvadocker/log-output-reader
+  newTag: 110341c0ed1a84657c4551306455c9b4cb06924f
+- name: IMG_WRITER
+  newName: bvadocker/log-output-writer
+  newTag: 110341c0ed1a84657c4551306455c9b4cb06924f
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
 namespace: exercises
