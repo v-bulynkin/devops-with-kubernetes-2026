@@ -1,4 +1,6 @@
   # - manifests/ingress.yaml
+# - manifests/gatewayclass.yaml
+# - manifests/gateway.yaml
 resources:
 - manifests/pv.yaml
 - manifests/namespace.yaml
@@ -17,20 +19,18 @@ resources:
 - manifests/todo-backend-svc.yaml
 - manifests/todo-app-svc.yaml
 - manifests/broadcaster-svc.yaml
-# - manifests/gatewayclass.yaml
-# - manifests/gateway.yaml
 - manifests/route.yaml
 # - manifests/cronjob-db-backup.yaml
 images:
 - name: IMG_APP
   newName: bvadocker/todo-app
-  newTag: 34586b7320b1cfba144981f8a42494bc919d77f6
+  newTag: a9d227d02c1c0c213bbef21c8c0104461930c5bd
 - name: IMG_BACKEND
   newName: bvadocker/todo-backend
-  newTag: 34586b7320b1cfba144981f8a42494bc919d77f6
+  newTag: a9d227d02c1c0c213bbef21c8c0104461930c5bd
 - name: IMG_BROADCASTER
   newName: bvadocker/todo-broadcaster
-  newTag: 34586b7320b1cfba144981f8a42494bc919d77f6
+  newTag: a9d227d02c1c0c213bbef21c8c0104461930c5bd
 - name: IMG_DB_BACKUP
   newName: docker.io/bvadocker/todo-db-backup:3.10
 namespace: project
