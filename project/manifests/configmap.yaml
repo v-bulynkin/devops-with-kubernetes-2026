@@ -21,7 +21,7 @@ data:
   TODO_MAX_LENGTH: "140" # default 140
 
   # NATS
-  NATS_URL: "nats://my-nats.nats.svc.cluster.local:4222"
+  NATS_URL: "nats://nats-svc:4222"
   NATS_SUBJECT: "todo.events"
   NATS_QUEUE: "broadcaster-queue"
 

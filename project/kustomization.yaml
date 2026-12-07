@@ -4,8 +4,8 @@ resources:
   - manifests/pvc.yaml
   - manifests/configmap.yaml
   - manifests/secrets.yaml
-  # - manifests/nats-deploy.yaml
-  # - manifests/nats-svc.yaml
+  - manifests/nats-deploy.yaml
+  - manifests/nats-svc.yaml
   - manifests/todo-pg-stset.yaml
   - manifests/todo-backend-deploy.yaml
   - manifests/todo-app-deploy.yaml
