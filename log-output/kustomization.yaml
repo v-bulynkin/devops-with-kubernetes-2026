@@ -12,10 +12,10 @@ resources:
 images:
 - name: IMG_READER
   newName: bvadocker/log-output-reader
-  newTag: 110341c0ed1a84657c4551306455c9b4cb06924f
+  newTag: 13272b87a975d8fcf64a79dee74fdf2d92207ff3
 - name: IMG_WRITER
   newName: bvadocker/log-output-writer
-  newTag: 110341c0ed1a84657c4551306455c9b4cb06924f
+  newTag: 13272b87a975d8fcf64a79dee74fdf2d92207ff3
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: exercises
