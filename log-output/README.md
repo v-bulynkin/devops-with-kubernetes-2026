@@ -116,3 +116,7 @@ kubectl get gateway exercises-gateway -n exercises # PROGRAMMED=True, ADDRESS ha
 ## 4.1 Readiness probe
 
 The log output app has a readiness probe which checks ping-pong service /pings availability (http://ping-pong-svc:5000/pings) and log-output app be ready only if ping-pong service responses.
+
+## 4.7 GitOps
+
+There's a [Github workflow](../.github/workflows/log-output.yaml) which builds new images after each push, writes new tags to `kustomization.yaml` and pushes to repository back. Afterwards, the ArgoCD syncronizes the changes to the cluster.

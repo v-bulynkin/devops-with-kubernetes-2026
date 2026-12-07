@@ -54,3 +54,4 @@
 [4.4](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.4/ping-pong#44-analysistemplate) - AnalysisTemplate for the Ping-pong app that will follow the CPU usage of all containers in the namespace  
 [4.5](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.5/project#screenshots) - "Done" field for todos that are already done  
 [4.6](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.6/project) - Add Broadcaster service which subscribes to NATS events and sends messages to Telegram or generic HTTP endpoint  
+[4.7](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.7/log-output#47-gitops) - GitOps for Log output application  
