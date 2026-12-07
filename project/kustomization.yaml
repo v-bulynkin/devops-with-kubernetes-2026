@@ -1,33 +1,38 @@
-resources:
-  - manifests/pv.yaml
-  - manifests/namespace.yaml
-  - manifests/pvc.yaml
-  - manifests/configmap.yaml
-  - manifests/secrets.yaml
-  - manifests/nats-deploy.yaml
-  - manifests/nats-svc.yaml
-  - manifests/todo-pg-stset.yaml
-  - manifests/todo-backend-deploy.yaml
-  - manifests/todo-app-deploy.yaml
-  - manifests/broadcaster-deploy.yaml
-  - manifests/todo-backend-hpa.yaml
-  - manifests/todo-app-hpa.yaml
-  - manifests/broadcaster-hpa.yaml
-  - manifests/todo-backend-svc.yaml
-  - manifests/todo-app-svc.yaml
-  - manifests/broadcaster-svc.yaml
   # - manifests/ingress.yaml
-  # - manifests/gatewayclass.yaml
-  # - manifests/gateway.yaml
-  - manifests/route.yaml
-  # - manifests/cronjob-db-backup.yaml
+resources:
+- manifests/pv.yaml
+- manifests/namespace.yaml
+- manifests/pvc.yaml
+- manifests/configmap.yaml
+- manifests/secrets.yaml
+- manifests/nats-deploy.yaml
+- manifests/nats-svc.yaml
+- manifests/todo-pg-stset.yaml
+- manifests/todo-backend-deploy.yaml
+- manifests/todo-app-deploy.yaml
+- manifests/broadcaster-deploy.yaml
+- manifests/todo-backend-hpa.yaml
+- manifests/todo-app-hpa.yaml
+- manifests/broadcaster-hpa.yaml
+- manifests/todo-backend-svc.yaml
+- manifests/todo-app-svc.yaml
+- manifests/broadcaster-svc.yaml
+# - manifests/gatewayclass.yaml
+# - manifests/gateway.yaml
+- manifests/route.yaml
+# - manifests/cronjob-db-backup.yaml
 images:
-  - name: IMG_APP
-    newName: docker.io/bvadocker/todo-app:4.6
-  - name: IMG_BACKEND
-    newName: docker.io/bvadocker/todo-backend:4.6
-  - name: IMG_BROADCASTER
-    newName: docker.io/bvadocker/todo-broadcaster:4.6
-  - name: IMG_DB_BACKUP
-    newName: docker.io/bvadocker/todo-db-backup:3.10
+- name: IMG_APP
+  newName: bvadocker/todo-app
+  newTag: 34586b7320b1cfba144981f8a42494bc919d77f6
+- name: IMG_BACKEND
+  newName: bvadocker/todo-backend
+  newTag: 34586b7320b1cfba144981f8a42494bc919d77f6
+- name: IMG_BROADCASTER
+  newName: bvadocker/todo-broadcaster
+  newTag: 34586b7320b1cfba144981f8a42494bc919d77f6
+- name: IMG_DB_BACKUP
+  newName: docker.io/bvadocker/todo-db-backup:3.10
 namespace: project
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
