@@ -35,10 +35,3 @@ spec:
       backendRefs:
         - name: todo-app-svc
           port: 5000
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /argocd
-      backendRefs:
-        - name: todo-app-svc
-          port: 5000
