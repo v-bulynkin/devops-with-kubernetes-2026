@@ -12,13 +12,13 @@ resources:
 images:
 - name: IMG_APP
   newName: bvadocker/todo-app
-  newTag: eff87bb84375699564b8fed8a9d788a976f63f82
+  newTag: cfc3c65610246e06c15a204ce222f77ec01b061e
 - name: IMG_BACKEND
   newName: bvadocker/todo-backend
-  newTag: eff87bb84375699564b8fed8a9d788a976f63f82
+  newTag: cfc3c65610246e06c15a204ce222f77ec01b061e
 - name: IMG_BROADCASTER
   newName: bvadocker/todo-broadcaster
-  newTag: eff87bb84375699564b8fed8a9d788a976f63f82
+  newTag: cfc3c65610246e06c15a204ce222f77ec01b061e
 - name: IMG_DB_BACKUP
   newName: bvadocker/todo-db-backup
   newTag: "3.10"

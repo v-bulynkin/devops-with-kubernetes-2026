@@ -4,31 +4,31 @@ kind: Kustomization
 namespace: staging
 
 resources:
-  - ../../base
+- ../../base
 
-patches:
   # Disable broadcaster external service forwarding in staging
-  - path: configmap-patch.yaml
-    target:
-      kind: ConfigMap
-      name: todo-cm
+patches:
+- path: configmap-patch.yaml
+  target:
+    kind: ConfigMap
+    name: todo-cm
 
-patchesJson6902:
   # Replace PVC with emptyDir for todo-app cache in staging
-  - path: todo-app-patch.yaml
-    target:
-      kind: Deployment
-      group: apps
-      version: v1
-      name: todo-app
+patchesJson6902:
+- path: todo-app-patch.yaml
+  target:
+    group: apps
+    kind: Deployment
+    name: todo-app
+    version: v1
 
 images:
-  - name: IMG_APP
-    newName: bvadocker/todo-app
-    newTag: sha
-  - name: IMG_BACKEND
-    newName: bvadocker/todo-backend
-    newTag: sha
-  - name: IMG_BROADCASTER
-    newName: bvadocker/todo-broadcaster
-    newTag: sha
+- name: IMG_APP
+  newName: bvadocker/todo-app
+  newTag: cfc3c65610246e06c15a204ce222f77ec01b061e
+- name: IMG_BACKEND
+  newName: bvadocker/todo-backend
+  newTag: cfc3c65610246e06c15a204ce222f77ec01b061e
+- name: IMG_BROADCASTER
+  newName: bvadocker/todo-broadcaster
+  newTag: cfc3c65610246e06c15a204ce222f77ec01b061e
