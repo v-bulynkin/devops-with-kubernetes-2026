@@ -27,5 +27,3 @@ resources:
   - broadcaster-svc.yaml
   - broadcaster-hpa.yaml
 
-  # Ingress / Gateway
-  - route.yaml
