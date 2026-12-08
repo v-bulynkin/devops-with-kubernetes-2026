@@ -4,28 +4,28 @@ kind: Kustomization
 namespace: production
 
 resources:
-  - ../../base
-  - route.yaml
-  - pv.yaml
-  - pvc.yaml
-  - cronjob-db-backup.yaml
+- ../../base
+- route.yaml
+- pv.yaml
+- pvc.yaml
+- cronjob-db-backup.yaml
 
 patches:
-  - path: configmap-patch.yaml
-    target:
-      kind: ConfigMap
-      name: todo-cm
+- path: configmap-patch.yaml
+  target:
+    kind: ConfigMap
+    name: todo-cm
 
 images:
-  - name: IMG_APP
-    newName: bvadocker/todo-app
-    newTag: sha
-  - name: IMG_BACKEND
-    newName: bvadocker/todo-backend
-    newTag: sha
-  - name: IMG_BROADCASTER
-    newName: bvadocker/todo-broadcaster
-    newTag: sha
-  - name: IMG_DB_BACKUP
-    newName: bvadocker/todo-db-backup
-    newTag: "3.10"
+- name: IMG_APP
+  newName: bvadocker/todo-app
+  newTag: 6f432f5823ded903048e8f985fc5686fc4b5a46f
+- name: IMG_BACKEND
+  newName: bvadocker/todo-backend
+  newTag: 6f432f5823ded903048e8f985fc5686fc4b5a46f
+- name: IMG_BROADCASTER
+  newName: bvadocker/todo-broadcaster
+  newTag: 6f432f5823ded903048e8f985fc5686fc4b5a46f
+- name: IMG_DB_BACKUP
+  newName: bvadocker/todo-db-backup
+  newTag: "3.10"
