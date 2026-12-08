@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/YOUR_USERNAME/YOUR_REPO.git
+    repoURL: https://github.com/v-bulynkin/devops-with-kubernetes-2026.git
     targetRevision: tag '*'
     path: project/overlays/production
   destination:

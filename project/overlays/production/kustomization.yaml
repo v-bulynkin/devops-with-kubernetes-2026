@@ -4,21 +4,21 @@ kind: Kustomization
 namespace: production
 
 resources:
-  - ../../base
-  - pv.yaml
-  - pvc.yaml
-  - cronjob-db-backup.yaml
+- ../../base
+- pv.yaml
+- pvc.yaml
+- cronjob-db-backup.yaml
 
 images:
-  - name: IMG_APP
-    newName: bvadocker/todo-app
-    newTag: sha
-  - name: IMG_BACKEND
-    newName: bvadocker/todo-backend
-    newTag: sha
-  - name: IMG_BROADCASTER
-    newName: bvadocker/todo-broadcaster
-    newTag: sha
-  - name: IMG_DB_BACKUP
-    newName: bvadocker/todo-db-backup
-    newTag: "3.10"
+- name: IMG_APP
+  newName: bvadocker/todo-app
+  newTag: eff87bb84375699564b8fed8a9d788a976f63f82
+- name: IMG_BACKEND
+  newName: bvadocker/todo-backend
+  newTag: eff87bb84375699564b8fed8a9d788a976f63f82
+- name: IMG_BROADCASTER
+  newName: bvadocker/todo-broadcaster
+  newTag: eff87bb84375699564b8fed8a9d788a976f63f82
+- name: IMG_DB_BACKUP
+  newName: bvadocker/todo-db-backup
+  newTag: "3.10"
