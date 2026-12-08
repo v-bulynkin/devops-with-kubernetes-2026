@@ -92,7 +92,7 @@ jobs:
           # kubectl create namespace $SAFE_NAME || true
 
           # Set repo URL in ArgoCD application files
-          for f in project/argocd/*.yaml; do
+          for f in argocd/*.yaml; do
             sed -i "s|https://github.com/YOUR_USERNAME/YOUR_REPO.git|${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git|" "$f"
           done
 
