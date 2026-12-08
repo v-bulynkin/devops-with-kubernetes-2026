@@ -101,6 +101,10 @@ The plan is
 kubectl apply -f envoy/gatewayclass.yaml -f envoy/gateway.yaml
 ```
 4. Install ArgoCD
+```
+kubectl create namespace argocd
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+```
 5. Edit ConfigMap `argocd-cmd-params-cm`, adding
 ```
 data:
@@ -111,7 +115,7 @@ data:
 ```
 Then, restart argocd-server: `kubectl rollout restart deployment argocd-server -n argocd`.
 
-The ArgoCD will be available at http://<yourClusterAddress>/argocd
+The ArgoCD will be available at `http://<yourClusterAddress>/argocd`
 
 6. Create ArgoCD application "todo-app", point to repository, set namespace `project` and path `project`, then sync it.
 7. Create a secret `broadcaster-secret` for sending Telegram notifications:
