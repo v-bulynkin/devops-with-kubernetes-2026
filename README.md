@@ -56,3 +56,4 @@
 [4.6](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.6/project) - Add Broadcaster service which subscribes to NATS events and sends messages to Telegram or generic HTTP endpoint  
 [4.7](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.7/log-output#47-gitops) - GitOps for Log output application  
 [4.8](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.8/project#48-argocd) - GitOps for the project (main branch only)  
+[4.9](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.9/project) - GitOps for the project (staging: deploy from main branch, no DB backup, no external notifications; production: deploy from tags)  

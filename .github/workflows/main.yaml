@@ -1,7 +1,8 @@
 ---
-#build the image
-#publish the image to a artifact registry
-#deploy the new image to our cluster
+# Build images, push to Docker Hub, commit SHA tags to kustomization.yaml.
+# ArgoCD handles deployment:
+# staging watches "main" branch
+# production watches tags
 
 name: Release application
 on:
@@ -14,8 +15,8 @@ defaults:
     working-directory: ./project
 
 jobs:
-  build-publish-deploy:
-    name: Build, Publish and Deploy
+  build-publish:
+    name: Build and Publish
     runs-on: ubuntu-latest
 
     steps:
@@ -80,20 +81,29 @@ jobs:
 
       - name: Select namespace, edit kustomization.yaml, deploy envs
         run: |
-          if [[ "$GITHUB_REF_NAME" != main ]]; then
-            # SAFE_NAME - lowercase letters, digits and hyphens only
-            SAFE_NAME=$(echo "$GITHUB_REF_NAME" |tr '[:upper:]' '[:lower:]' |sed -E 's/[^a-z0-9-]/-/g; s/-{2,}/-/g; s/^-|-$//g')
-            kustomize edit set namespace $SAFE_NAME
-            kubectl config set-context --current --namespace=$SAFE_NAME
-          else
-            SAFE_NAME="project"
-          fi
-          kubectl create namespace $SAFE_NAME || true
+          # if [[ "$GITHUB_REF_NAME" != main ]]; then
+          #   # SAFE_NAME - lowercase letters, digits and hyphens only
+          #   SAFE_NAME=$(echo "$GITHUB_REF_NAME" |tr '[:upper:]' '[:lower:]' |sed -E 's/[^a-z0-9-]/-/g; s/-{2,}/-/g; s/^-|-$//g')
+          #   kustomize edit set namespace $SAFE_NAME
+          #   kubectl config set-context --current --namespace=$SAFE_NAME
+          # else
+          #   SAFE_NAME="project"
+          # fi
+          # kubectl create namespace $SAFE_NAME || true
+
+          # Set repo URL in ArgoCD application files
+          for f in project/argocd/*.yaml; do
+            sed -i "s|https://github.com/YOUR_USERNAME/YOUR_REPO.git|${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git|" "$f"
+          done
 
           # Set images in kustomization.yaml
-          kustomize edit set image IMG_APP=${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{ github.sha }}
-          kustomize edit set image IMG_BACKEND=${{ secrets.DOCKERHUB_USERNAME }}/todo-backend:${{ github.sha }}
-          kustomize edit set image IMG_BROADCASTER=${{ secrets.DOCKERHUB_USERNAME }}/todo-broadcaster:${{ github.sha }}
+          for overlay in overlays/staging overlays/production; do
+            cd "$overlay"
+            kustomize edit set image IMG_APP=${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{ github.sha }}
+            kustomize edit set image IMG_BACKEND=${{ secrets.DOCKERHUB_USERNAME }}/todo-backend:${{ github.sha }}
+            kustomize edit set image IMG_BROADCASTER=${{ secrets.DOCKERHUB_USERNAME }}/todo-broadcaster:${{ github.sha }}
+            cd ../..
+          done
 
           # kustomize edit set image IMG_APP=${{ secrets.DOCKERHUB_USERNAME }}/todo-app:${{ vars.IMAGE_TAG }}
           # kustomize edit set image IMG_BACKEND=${{ secrets.DOCKERHUB_USERNAME }}/todo-backend:${{ vars.IMAGE_TAG }}

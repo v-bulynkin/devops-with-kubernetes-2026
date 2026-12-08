@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: production
+
+resources:
+  - ../../base
+  - pv.yaml
+  - pvc.yaml
+  - cronjob-db-backup.yaml
+
+images:
+  - name: IMG_APP
+    newName: bvadocker/todo-app
+    newTag: sha
+  - name: IMG_BACKEND
+    newName: bvadocker/todo-backend
+    newTag: sha
+  - name: IMG_BROADCASTER
+    newName: bvadocker/todo-broadcaster
+    newTag: sha
+  - name: IMG_DB_BACKUP
+    newName: bvadocker/todo-db-backup
+    newTag: "3.10"
