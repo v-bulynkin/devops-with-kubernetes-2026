@@ -3,7 +3,10 @@ kind: ConfigMap
 metadata:
   name: todo-cm
 data:
-  # Override EXTERNAL_SERVICE_URL to empty — broadcaster only logs in staging
+  # Staging routes are under /staging prefix
+  BACKEND_BASE_URL: "http://k1:8081/staging"
+  BACKEND_SUFFIX: "/staging/todos"
+  # Disable broadcaster external service forwarding in staging
   EXTERNAL_SERVICE_URL: ""
   # No proxy needed in staging
   PROXY_URL: ""
