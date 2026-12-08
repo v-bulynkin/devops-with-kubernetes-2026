@@ -13,12 +13,14 @@ patches:
       kind: ConfigMap
       name: todo-cm
 
+patchesJson6902:
   # Replace PVC with emptyDir for todo-app cache in staging
   - path: todo-app-patch.yaml
     target:
       kind: Deployment
+      group: apps
+      version: v1
       name: todo-app
-    patchType: json
 
 images:
   - name: IMG_APP
