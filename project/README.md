@@ -85,9 +85,43 @@ You need to set the following environment variables and secrets in Github:
 - Secret: S3_URL (S3 URL)
 - Secret: BROADCASTER_AUTH_TOKEN (Telegram bot token or API key for external service)
 - Secret: BROADCASTER_CHAT_ID (Telegram chat ID for notifications)
+- Environment: PROXY_URL (SOCKS5 proxy for Telegram)
 
 If you create a branch in Github, the workflow makes a new namespace with the same name and deploy the app into it. The main branch is still be deployed in the namespace "project".  
 If the branch has been deleted, another workflow removes its relative namespace (except "project").
+
+### 4.8 ArgoCD
+
+The plan is
+
+1. Install k8s cluster (without ingress controller)
+2. Install Envoy: `helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.0 -n envoy-gateway-system --create-namespace`
+3. Apply manifests from the **envoy** directory to create GatewayClass and Gateway:
+```
+kubectl apply -f envoy/gatewayclass.yaml -f envoy/gateway.yaml
+```
+4. Install ArgoCD
+5. Edit ConfigMap `argocd-cmd-params-cm`, adding
+```
+data:
+  server.basehref: /argocd
+  server.insecure: 'true' # HTTPS off
+  server.rootpath: /argocd
+  server.session.cookie.path: /argocd
+```
+Then, restart argocd-server: `kubectl rollout restart deployment argocd-server -n argocd`.
+
+The ArgoCD will be available at http://<yourClusterAddress>/argocd
+
+6. Create ArgoCD application "todo-app", point to repository, set namespace `project` and path `project`, then sync it.
+7. Create a secret `broadcaster-secret` for sending Telegram notifications:
+```
+kubectl create secret generic broadcaster-secret \
+  --from-literal=BROADCASTER_AUTH_TOKEN="your Telegram token" \
+  --from-literal=BROADCASTER_CHAT_ID="your chat ID" \
+  --dry-run=client -o yaml | kubeseal -o yaml > broadcaster-sealed-secret.yaml
+```
+Then, restart broadcaster: `kubectl rollout restart deployment broadcaster -n project`
 
 ## Monitoring
 
