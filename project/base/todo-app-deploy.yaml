@@ -79,11 +79,13 @@ spec:
               cpu: "500m"
               memory: "300Mi"
           livenessProbe:
-            initialDelaySeconds: 10
+            initialDelaySeconds: 30
             periodSeconds: 5
-            httpGet:
-              path: /
-              port: 5000
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - wget --quiet --spider http://127.0.0.1:5000${ROUTE_SUFFIX}/
           readinessProbe:
             initialDelaySeconds: 10
             periodSeconds: 5
