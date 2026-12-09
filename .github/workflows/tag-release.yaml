@@ -14,9 +14,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Checkout for Github actions
+      # Checkout for Github actions (uses MAIN BRANCH due to avoid detached HEAD error while commit)
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: main
       
       # # Checkout for Gitea actions
       # - name: Checkout
