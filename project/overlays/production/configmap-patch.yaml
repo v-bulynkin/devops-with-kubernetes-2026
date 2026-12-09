@@ -5,3 +5,5 @@ metadata:
 data:
   # No route prefix for production (root paths)
   ROUTE_SUFFIX: ""
+  # Proxy for Telegram
+  PROXY_URL: "socks5h://192.168.1.6:9050"
