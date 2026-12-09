@@ -63,7 +63,9 @@ def get_image_data():
     
     return None
 
-@app.route('/')
+ROUTE_SUFFIX = os.environ.get('ROUTE_SUFFIX', '')
+
+@app.route(ROUTE_SUFFIX + '/')
 def index():
     image_path = get_image_data()
     if not image_path:
@@ -74,7 +76,7 @@ def index():
     todo_max_length = os.environ.get('TODO_MAX_LENGTH', '140')
     return render_template('index.html', image_url=TEMPLATE_IMAGE_URL, backend_base_url=backend_base_url, route_suffix=route_suffix, todo_max_length=todo_max_length)
 
-@app.route(TEMPLATE_IMAGE_URL)
+@app.route(ROUTE_SUFFIX + TEMPLATE_IMAGE_URL)
 def serve_image():
     return send_from_directory(CACHE_DIR, CACHE_FILE_NAME)
 
