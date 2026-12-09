@@ -76,12 +76,16 @@ spec:
           livenessProbe:
             initialDelaySeconds: 10
             periodSeconds: 5
-            httpGet:
-              path: /healthz
-              port: 5000
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - wget --quiet --spider http://127.0.0.1:5000${ROUTE_SUFFIX}/healthz
           readinessProbe:
             initialDelaySeconds: 10
             periodSeconds: 5
-            httpGet:
-              path: /readyz
-              port: 5000
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - wget --quiet --spider http://127.0.0.1:5000${ROUTE_SUFFIX}/readyz
