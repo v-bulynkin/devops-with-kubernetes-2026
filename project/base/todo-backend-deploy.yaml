@@ -73,7 +73,7 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - wget --quiet --spider http://localhost:5000${ROUTE_SUFFIX}/healthz
+                - wget --quiet --spider http://127.0.0.1:5000${ROUTE_SUFFIX}/healthz
           readinessProbe:
             initialDelaySeconds: 10
             periodSeconds: 5
