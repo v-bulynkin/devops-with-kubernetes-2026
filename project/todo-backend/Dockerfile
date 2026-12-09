@@ -29,7 +29,7 @@ ENV PATH=/root/.local/bin:$PATH
 # Application configuration defaults
 ENV TODO_MAX_LENGTH=140
 ENV BACKEND_PORT=5000
-ENV BACKEND_SUFFIX=/todos
+ENV ROUTE_SUFFIX=
 
 EXPOSE 5000
 

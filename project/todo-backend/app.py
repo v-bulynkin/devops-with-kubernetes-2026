@@ -117,27 +117,27 @@ class Todo(db.Model):
 with app.app_context():
     db.create_all()
 
-# Get suffix from environment
-BACKEND_SUFFIX = os.environ.get('BACKEND_SUFFIX', '/todos')
+# Get route suffix from environment (e.g., "" for production, "/staging" for staging)
+ROUTE_SUFFIX = os.environ.get('ROUTE_SUFFIX', '')
 
-@app.route("/healthz", methods=['GET'])
+@app.route(ROUTE_SUFFIX + "/healthz", methods=['GET'])
 def health_check():
     if not is_healthy:
         return jsonify({"status": "unhealthy"}), 500
     return jsonify({"status": "ok"}), 200
 
-@app.route("/break", methods=['POST'])
+@app.route(ROUTE_SUFFIX + "/break", methods=['POST'])
 def break_app():
     global is_healthy
     is_healthy = False
     return jsonify({"status": "app is broken"}), 200
 
-@app.route(BACKEND_SUFFIX, methods=['GET'])
+@app.route(ROUTE_SUFFIX + "/todos", methods=['GET'])
 def get_todos():
     todos = Todo.query.all()
     return jsonify([{"id": todo.id, "task": todo.task, "done": todo.done} for todo in todos])
 
-@app.route(BACKEND_SUFFIX, methods=['POST'])
+@app.route(ROUTE_SUFFIX + "/todos", methods=['POST'])
 def add_todo():
     data = request.get_json()
     if data and 'todo' in data:
@@ -155,7 +155,7 @@ def add_todo():
         return jsonify({"status": "success"}), 201
     return jsonify({"status": "error"}), 400
 
-@app.route(f"{BACKEND_SUFFIX}/<int:todo_id>", methods=['PUT'])
+@app.route(ROUTE_SUFFIX + "/todos/<int:todo_id>", methods=['PUT'])
 def update_todo(todo_id):
     data = request.get_json()
     if not data or 'done' not in data:
@@ -171,7 +171,7 @@ def update_todo(todo_id):
     _publish_nats_event("updated", todo.id, todo.task, todo.done)
     return jsonify({"status": "success"})
 
-@app.route(f"{BACKEND_SUFFIX}/<int:todo_id>", methods=['DELETE'])
+@app.route(ROUTE_SUFFIX + "/todos/<int:todo_id>", methods=['DELETE'])
 def delete_todo(todo_id):
     todo = db.session.get(Todo, todo_id)
     if todo is None:

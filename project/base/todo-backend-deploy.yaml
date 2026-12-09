@@ -22,11 +22,11 @@ spec:
               configMapKeyRef:
                 name: todo-cm
                 key: BACKEND_PORT
-          - name: BACKEND_SUFFIX
+          - name: ROUTE_SUFFIX
             valueFrom:
               configMapKeyRef:
                 name: todo-cm
-                key: BACKEND_SUFFIX
+                key: ROUTE_SUFFIX
           - name: DB_HOST
             valueFrom:
               configMapKeyRef:

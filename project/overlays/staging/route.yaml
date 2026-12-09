@@ -10,6 +10,13 @@ spec:
     - matches:
         - path:
             type: PathPrefix
+            value: /staging
+      backendRefs:
+        - name: todo-app-svc
+          port: 5000
+    - matches:
+        - path:
+            type: PathPrefix
             value: /staging/todos
       backendRefs:
         - name: todo-backend-svc
@@ -27,11 +34,4 @@ spec:
             value: /staging/break
       backendRefs:
         - name: todo-backend-svc
-          port: 5000
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /staging/
-      backendRefs:
-        - name: todo-app-svc
           port: 5000

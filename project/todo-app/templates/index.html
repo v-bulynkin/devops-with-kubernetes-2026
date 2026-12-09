@@ -254,8 +254,8 @@
     const sendBtn = document.getElementById('send-btn');
     const breakBtn = document.getElementById('break-btn');
     const errorOverlay = document.getElementById('error-overlay');
-    const API_URL = '{{ backend_base_url }}/todos';
-    const BACKEND_URL = '{{ backend_base_url }}';
+    const API_URL = '{{ backend_base_url }}{{ route_suffix }}/todos';
+    const BACKEND_URL = '{{ backend_base_url }}{{ route_suffix }}';
 
     async function fetchTodos() {
         try {

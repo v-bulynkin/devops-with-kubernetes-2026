@@ -1,7 +1,10 @@
 [
   {
     "op": "replace",
-    "path": "/spec/template/spec/containers/0/readinessProbe/exec/command/2",
-    "value": "wget --quiet --spider http://todo-backend-svc:5000/staging/todos"
+    "path": "/spec/template/spec/volumes/0",
+    "value": {
+      "name": "cache-volume",
+      "emptyDir": {}
+    }
   }
 ]

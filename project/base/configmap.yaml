@@ -6,7 +6,6 @@ data:
   BACKEND_BASE_URL: "http://k1:8081"
   APP_PORT: "5000"
   BACKEND_PORT: "5000"
-  BACKEND_SUFFIX: "/todos"
   CACHE_DIR: "/data"
   CACHE_FILE: "cached_image.jpg"
   META_FILE: "cache_meta.txt"
@@ -18,7 +17,10 @@ data:
   DB_NAME: "todo"
   DB_USER: "postgres"
   DB_PORT: "5432"
-  TODO_MAX_LENGTH: "140" # default 140
+  TODO_MAX_LENGTH: "140"
+
+  # Route prefix for this environment (empty for production, /staging for staging)
+  ROUTE_SUFFIX: ""
 
   # NATS
   NATS_URL: "nats://nats-svc:4222"
@@ -27,9 +29,7 @@ data:
 
   # Broadcaster
   BROADCASTER_PORT: "5000"
-  # Telegram webhook (https://api.telegram.org/bot/sendMessage) or HTTP endpoint.
-  # The BROADCASTER_AUTH_TOKEN secret will be added to the word "bot".
   EXTERNAL_SERVICE_URL: "https://api.telegram.org/bot/sendMessage"
   EXTERNAL_SERVICE_TIMEOUT: "5"
   HEALTH_CHECK_INTERVAL: "30"
-  PROXY_URL: "socks5://192.168.1.6:9050" # e.g. socks5://proxy-host:1080
+  PROXY_URL: ""

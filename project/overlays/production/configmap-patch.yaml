@@ -3,6 +3,5 @@ kind: ConfigMap
 metadata:
   name: todo-cm
 data:
-  # Production uses root paths
-  BACKEND_BASE_URL: "http://k1:8081"
-  BACKEND_SUFFIX: "/todos"
+  # No route prefix for production (root paths)
+  ROUTE_SUFFIX: ""

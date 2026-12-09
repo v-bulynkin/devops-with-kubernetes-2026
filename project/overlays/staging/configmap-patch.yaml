@@ -3,9 +3,8 @@ kind: ConfigMap
 metadata:
   name: todo-cm
 data:
-  # Staging routes are under /staging prefix
-  BACKEND_BASE_URL: "http://k1:8081/staging"
-  BACKEND_SUFFIX: "/staging/todos"
+  # Route prefix for staging
+  ROUTE_SUFFIX: "/staging"
   # Disable broadcaster external service forwarding in staging
   EXTERNAL_SERVICE_URL: ""
   # No proxy needed in staging
