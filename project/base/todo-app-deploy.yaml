@@ -91,4 +91,4 @@ spec:
               command:
                 - /bin/sh
                 - -c
-                - wget --quiet --spider http://todo-backend-svc:5000$(ROUTE_SUFFIX)/todos
+                - wget --quiet --spider http://todo-backend-svc:5000${ROUTE_SUFFIX}/todos
