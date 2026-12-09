@@ -4,27 +4,27 @@ kind: Kustomization
 namespace: staging
 
 resources:
-  - ../../base
-  - route.yaml
-  - pv.yaml
-  - pvc.yaml
+- ../../base
+- route.yaml
+- pv.yaml
+- pvc.yaml
 
-patches:
   # Disable broadcaster external service forwarding in staging
-  - path: configmap-patch.yaml
-    target:
-      kind: ConfigMap
-      name: todo-cm
+patches:
+- path: configmap-patch.yaml
+  target:
+    kind: ConfigMap
+    name: todo-cm
 
 
 
 images:
-  - name: IMG_APP
-    newName: bvadocker/todo-app
-    newTag: sha
-  - name: IMG_BACKEND
-    newName: bvadocker/todo-backend
-    newTag: sha
-  - name: IMG_BROADCASTER
-    newName: bvadocker/todo-broadcaster
-    newTag: sha
+- name: IMG_APP
+  newName: bvadocker/todo-app
+  newTag: 51a61d6f1be490efb3b898318525e4d8029d8967
+- name: IMG_BACKEND
+  newName: bvadocker/todo-backend
+  newTag: 51a61d6f1be490efb3b898318525e4d8029d8967
+- name: IMG_BROADCASTER
+  newName: bvadocker/todo-broadcaster
+  newTag: 51a61d6f1be490efb3b898318525e4d8029d8967
