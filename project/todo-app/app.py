@@ -34,6 +34,7 @@ def get_image_data():
             return CACHE_FILE
 
     # If cache expired, download a new picture
+    random.seed(os.urandom(16))  # Ensure truly random selection, not time-based
     img_number = random.randint(1, 2000)
     url = f"{IMAGES_BASEURL}{img_number}.{IMAGES_EXTENSION}"
     
