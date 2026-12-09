@@ -67,7 +67,7 @@ spec:
               cpu: "500m"
               memory: "300Mi"
           livenessProbe:
-            initialDelaySeconds: 10
+            initialDelaySeconds: 30
             periodSeconds: 5
             exec:
               command:
