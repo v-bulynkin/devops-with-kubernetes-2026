@@ -28,10 +28,10 @@ patchesJson6902:
 images:
 - name: IMG_APP
   newName: bvadocker/todo-app
-  newTag: b22ba7918ec81e28fed6a9465ad3fd7f5f99a021
+  newTag: 54193e2b231a2b5a64c77809cef5a889b0e31429
 - name: IMG_BACKEND
   newName: bvadocker/todo-backend
-  newTag: b22ba7918ec81e28fed6a9465ad3fd7f5f99a021
+  newTag: 54193e2b231a2b5a64c77809cef5a889b0e31429
 - name: IMG_BROADCASTER
   newName: bvadocker/todo-broadcaster
-  newTag: b22ba7918ec81e28fed6a9465ad3fd7f5f99a021
+  newTag: 54193e2b231a2b5a64c77809cef5a889b0e31429
