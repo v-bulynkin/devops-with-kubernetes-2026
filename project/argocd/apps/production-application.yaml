@@ -7,7 +7,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/v-bulynkin/devops-with-kubernetes-2026.git
-    targetRevision: 4.9b4
+    targetRevision: 4.9b5
     path: project/overlays/production
   destination:
     server: https://kubernetes.default.svc
