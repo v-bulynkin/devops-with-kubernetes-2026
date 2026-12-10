@@ -27,7 +27,7 @@ jobs:
       - name: Update production application
         run: |
           TAG_NAME="${GITHUB_REF#refs/tags/}"
-          sed -i -e "s|targetRevision:.*|targetRevision: ${TAG_NAME}|" \
+          sed -i -e "s|targetRevision:.*|targetRevision: \"${TAG_NAME}\"|" \
             -e "s|https://github.com/YOUR_USERNAME/YOUR_REPO.git|${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git|" \
             project/argocd/apps/production-application.yaml
 
