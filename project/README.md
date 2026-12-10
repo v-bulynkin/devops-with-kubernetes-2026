@@ -8,6 +8,11 @@
 
 All objects in the project are located in the "project" namespace in Kubernetes.
 
+## CI/CD
+GitHub Actions handles the CI part. After commit to `main` branch, Actions build images, push to Docker Hub, commit SHA tags to kustomization.yaml.
+
+ArgoCD handles the CD part. Staging application watches `main` branch, production application watches tags only.
+
 ## Architecture
 
 ```
@@ -25,6 +30,23 @@ All objects in the project are located in the "project" namespace in Kubernetes.
                         v
               [External Service (Telegram/Webhook)]
 ```
+
+There's two environments:
+
+**Staging**  
+Located in the `staging` namespace.  
+Staging works on URL prefix "/staging", so the URL is http://example.com/staging  
+Each commit to the `main` branch starts deployment.  
+Broadcaster just logs all the messages and doesn't send anything outward.  
+Database is not backed up.  
+
+**Production**  
+Located in the `staging` namespace.  
+Production works without URL prefix, so the URL is http://example.com  
+Each <u>tagged</u> commit to the `main` branch starts deployment.  
+Broadcaster sends notifications to Telegram.  
+Database is backed up by `todo-db-backup` CronJob.  
+
 
 ### How it works
 
@@ -105,6 +127,7 @@ kubectl apply -f envoy/gatewayclass.yaml -f envoy/gateway.yaml
 kubectl create namespace argocd
 kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 ```
+
 5. Edit ConfigMap `argocd-cmd-params-cm`, adding
 ```
 data:
@@ -117,15 +140,35 @@ Then, restart argocd-server: `kubectl rollout restart deployment argocd-server -
 
 The ArgoCD will be available at `http://<yourClusterAddress>/argocd`
 
-6. Create ArgoCD application "todo-app", point to repository, set namespace `project` and path `project`, then sync it.
-7. Create a secret `broadcaster-secret` for sending Telegram notifications:
-```
-kubectl create secret generic broadcaster-secret \
+6. Create secrets for your environments (they are managed outside od ArgoCD):
+```bash
+# "todo-secret" with DB password (for staging and production)
+kubectl create namespace staging
+kubectl create secret generic todo-secret -n staging \
+  --from-literal=DB_PASSWORD="postgres staging password" \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl create secret generic todo-secret -n production \
+  --from-literal=DB_PASSWORD="postgres production password" \
+  --dry-run=client -o yaml | kubectl apply -f -
+
+# "broadcaster-secret" for sending Telegram notifications (production only)
+kubectl create namespace production
+kubectl create secret generic broadcaster-secret -n production \
   --from-literal=BROADCASTER_AUTH_TOKEN="your Telegram token" \
   --from-literal=BROADCASTER_CHAT_ID="your chat ID" \
-  --dry-run=client -o yaml | kubeseal -o yaml > broadcaster-sealed-secret.yaml
+  --dry-run=client -o yaml | kubectl apply -f -
+
+# Restart broadcaster if it's currently running
+kubectl rollout restart deployment broadcaster -n production
 ```
-Then, restart broadcaster: `kubectl rollout restart deployment broadcaster -n project`
+
+7. Config ConfigMaps for environments (project/overlays) - BACKEND_BASE_URL, PROXY_URL (Telegram proxy), ROUTE_SUFFIX (URL suffix for a specific environment), etc.
+
+8. Apply ArgoCD application manifests
+```bash
+# both staging and production (root manifest applies everything in project/argocd/apps subfolder)
+kubectl apply -f project/argocd/root.yaml
+```
 
 ## Monitoring
 
