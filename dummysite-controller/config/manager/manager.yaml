@@ -18,7 +18,7 @@ spec:
       serviceAccountName: dummysite-controller
       containers:
         - name: manager
-          image: dummysite-controller:latest
+          image: bvadocker/dummysite-controller:5.1
           imagePullPolicy: IfNotPresent
           resources:
             limits:

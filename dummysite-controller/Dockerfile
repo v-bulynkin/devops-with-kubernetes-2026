@@ -5,7 +5,6 @@ WORKDIR /workspace
 
 # Copy Go module files
 COPY go.mod go.mod
-COPY go.sum go.sum
 
 # Cache dependencies
 RUN go mod download
@@ -14,6 +13,9 @@ RUN go mod download
 COPY ./api ./api
 COPY ./cmd ./cmd
 COPY ./internal ./internal
+
+# Resolve all dependencies and generate go.sum
+RUN go mod tidy
 
 # Build
 RUN CGO_ENABLED=0 GOOS=linux go build -a -o manager ./cmd/main.go
