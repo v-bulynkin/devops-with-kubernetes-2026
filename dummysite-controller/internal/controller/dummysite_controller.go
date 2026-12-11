@@ -323,6 +323,10 @@ func (r *DummySiteReconciler) createService(ctx context.Context, dummySite *webv
 }
 
 func (r *DummySiteReconciler) createHTTPRoute(ctx context.Context, dummySite *webv1alpha1.DummySite) error {
+	ns := gatewayv1.Namespace("envoy-gateway-system")
+	matchType := gatewayv1.PathMatchPathPrefix
+	port := gatewayv1.PortNumber(80)
+
 	httpRoute := &gatewayv1.HTTPRoute{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      dummySite.Name + "-httproute",
@@ -342,7 +346,7 @@ func (r *DummySiteReconciler) createHTTPRoute(ctx context.Context, dummySite *we
 				ParentRefs: []gatewayv1.ParentReference{
 					{
 						Name:      gatewayv1.ObjectName("eg"),
-						Namespace: gatewayv1.Namespace("envoy-gateway-system"),
+						Namespace: &ns,
 					},
 				},
 			},
@@ -351,7 +355,7 @@ func (r *DummySiteReconciler) createHTTPRoute(ctx context.Context, dummySite *we
 					Matches: []gatewayv1.HTTPRouteMatch{
 						{
 							Path: &gatewayv1.HTTPPathMatch{
-								Type:  gatewayv1.PathMatchPathPrefix,
+								Type:  &matchType,
 								Value: ptrString("/dummysite"),
 							},
 						},
@@ -360,8 +364,8 @@ func (r *DummySiteReconciler) createHTTPRoute(ctx context.Context, dummySite *we
 						{
 							BackendRef: gatewayv1.BackendRef{
 								BackendObjectReference: gatewayv1.BackendObjectReference{
-									Name:      gatewayv1.ObjectName(dummySite.Name + "-service"),
-									Port:      gatewayv1.PortNumber(80),
+									Name: gatewayv1.ObjectName(dummySite.Name + "-service"),
+									Port: &port,
 								},
 							},
 						},
