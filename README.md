@@ -58,3 +58,7 @@
 [4.8](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.8/project#48-argocd) - GitOps for the project (main branch only)  
 [4.9](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/4.9/project) - GitOps for the project (staging: deploy from main branch, no DB backup, no external notifications; production: deploy from tags)  
 [4.10](https://github.com/v-bulynkin/todo-app-code/tree/4.10) - Different repositories for [the code](https://github.com/v-bulynkin/todo-app-code) and [configurations](https://github.com/v-bulynkin/todo-app-config)  
+
+## Under the hood
+
+[5.1](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/5.1/dummysite-controller) - DIY CRD & Controller (*dummysite* creates an HTML page from any URL)  

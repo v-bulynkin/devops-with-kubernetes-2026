@@ -1,0 +1,7 @@
+apiVersion: web.example.com/v1alpha1
+kind: DummySite
+metadata:
+  name: example-site
+  namespace: default
+spec:
+  websiteUrl: "https://example.com/"
