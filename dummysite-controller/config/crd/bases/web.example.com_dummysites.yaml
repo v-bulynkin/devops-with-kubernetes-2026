@@ -30,6 +30,11 @@ spec:
                   description: "The URL of the website to mirror"
                   pattern: "^https?://"
                   minLength: 8
+                routePrefix:
+                  type: string
+                  description: "The URL prefix to serve the site under (default: /dummysite)"
+                  default: "/dummysite"
+                  pattern: "^/"
               required:
                 - websiteUrl
             status:
@@ -37,14 +42,14 @@ spec:
               properties:
                 websiteUrl:
                   type: string
-                  description: "The URL currently served"
+                routePrefix:
+                  type: string
+                  description: "The URL prefix currently configured"
                 status:
                   type: string
-                  description: "Current status of the DummySite"
                 createdAt:
                   type: string
                   format: date-time
-                  description: "Timestamp when resources were created"
                 conditions:
                   type: array
                   items:

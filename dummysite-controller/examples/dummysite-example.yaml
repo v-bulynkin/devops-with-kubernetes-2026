@@ -5,3 +5,4 @@ metadata:
   namespace: default
 spec:
   websiteUrl: "https://example.com/"
+  # routePrefix: "/dummysite"   # default, can be "/mummysite", "/zummysite", etc.

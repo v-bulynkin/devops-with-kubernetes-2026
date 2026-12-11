@@ -22,11 +22,11 @@ import (
 )
 
 const (
-	controllerName = "dummysite-controller"
-	finalizerName  = "dummysite.web.example.com/finalizer"
+	controllerName     = "dummysite-controller"
+	finalizerName      = "dummysite.web.example.com/finalizer"
+	defaultRoutePrefix = "/dummysite"
 )
 
-// DummySiteReconciler reconciles a DummySite object
 type DummySiteReconciler struct {
 	client.Client
 	Scheme   *runtime.Scheme
@@ -40,103 +40,84 @@ type DummySiteReconciler struct {
 //+kubebuilder:rbac:groups="",resources=events,verbs=create;patch
 //+kubebuilder:rbac:groups=gateway.networking.k8s.io,resources=httproutes,verbs=get;list;watch;create;update;patch;delete
 
-// Reconcile is part of the main kubernetes reconciliation loop
 func (r *DummySiteReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	l := log.FromContext(ctx).WithValues("dummysite", req.NamespacedName)
 
-	var dummySite webv1alpha1.DummySite
-	if err := r.Get(ctx, req.NamespacedName, &dummySite); err != nil {
+	var ds webv1alpha1.DummySite
+	if err := r.Get(ctx, req.NamespacedName, &ds); err != nil {
 		return ctrl.Result{}, client.IgnoreNotFound(err)
 	}
 
-	// Handle finalizer for cleanup on deletion
-	if !dummySite.DeletionTimestamp.IsZero() {
-		if containsString(dummySite.Finalizers, finalizerName) {
-			l.Info("Deleting resources for DummySite")
-			r.deleteResources(ctx, dummySite.Namespace, dummySite.Name)
-			dummySite.Finalizers = removeString(dummySite.Finalizers, finalizerName)
-			if err := r.Update(ctx, &dummySite); err != nil {
-				return ctrl.Result{}, err
-			}
+	// Deletion
+	if !ds.DeletionTimestamp.IsZero() {
+		if containsString(ds.Finalizers, finalizerName) {
+			r.deleteResources(ctx, ds.Namespace, ds.Name)
+			ds.Finalizers = removeString(ds.Finalizers, finalizerName)
+			_ = r.Update(ctx, &ds)
 		}
 		return ctrl.Result{}, nil
 	}
 
-	// Add finalizer if it doesn't exist
-	if !containsString(dummySite.Finalizers, finalizerName) {
-		dummySite.Finalizers = append(dummySite.Finalizers, finalizerName)
-		if err := r.Update(ctx, &dummySite); err != nil {
+	// Add finalizer
+	if !containsString(ds.Finalizers, finalizerName) {
+		ds.Finalizers = append(ds.Finalizers, finalizerName)
+		if err := r.Update(ctx, &ds); err != nil {
 			return ctrl.Result{}, err
 		}
 		return ctrl.Result{}, nil
 	}
 
-	// Check if we already processed this URL
-	if dummySite.Status.WebsiteUrl == dummySite.Spec.WebsiteUrl &&
-		r.hasCondition(dummySite.Status.Conditions, string(webv1alpha1.ConditionTypeReady), "True") {
-		l.Info("DummySite already processed, nothing to do")
+	// Resolve routePrefix (default if empty)
+	routePrefix := ds.Spec.RoutePrefix
+	if routePrefix == "" {
+		routePrefix = defaultRoutePrefix
+	}
+
+	// Already done with same config?
+	if ds.Status.WebsiteUrl == ds.Spec.WebsiteUrl &&
+		ds.Status.RoutePrefix == routePrefix &&
+		r.hasCondition(ds.Status.Conditions, string(webv1alpha1.ConditionTypeReady), "True") {
 		return ctrl.Result{}, nil
 	}
 
-	// Fetch HTML from the website
-	l.Info("Fetching website", "url", dummySite.Spec.WebsiteUrl)
-	html, err := r.fetchHTML(dummySite.Spec.WebsiteUrl)
+	prefixChanged := ds.Status.RoutePrefix != "" && ds.Status.RoutePrefix != routePrefix
+
+	// Fetch HTML
+	html, err := r.fetchHTML(ds.Spec.WebsiteUrl)
 	if err != nil {
 		l.Error(err, "Failed to fetch website")
-		r.Recorder.Event(&dummySite, corev1.EventTypeWarning, "FetchFailed",
-			fmt.Sprintf("Failed to fetch website: %v", err))
-
-		// Update status to reflect error
-		dummySite.Status.Status = "Error"
-		dummySite.Status.Conditions = []webv1alpha1.DummySiteCondition{
-			{
-				Type:    webv1alpha1.ConditionTypeReady,
-				Status:  "False",
-				Reason:  "FetchFailed",
-				Message: err.Error(),
-			},
+		ds.Status.Status = "Error"
+		ds.Status.Conditions = []webv1alpha1.DummySiteCondition{
+			{Type: webv1alpha1.ConditionTypeReady, Status: "False", Reason: "FetchFailed", Message: err.Error()},
 		}
-		if err := r.Status().Update(ctx, &dummySite); err != nil {
-			l.Error(err, "Failed to update status")
-			return ctrl.Result{RequeueAfter: 30 * time.Second}, err
-		}
+		_ = r.Status().Update(ctx, &ds)
 		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
 	}
 
-	// Create or update resources
-	l.Info("Creating/updating resources")
-	if err := r.createOrUpdateResources(ctx, &dummySite, html); err != nil {
+	// Create / update resources
+	if err := r.reconcileResources(ctx, &ds, html, routePrefix, prefixChanged); err != nil {
 		l.Error(err, "Failed to create/update resources")
-		r.Recorder.Event(&dummySite, corev1.EventTypeWarning, "ResourceCreationFailed",
-			fmt.Sprintf("Failed to create resources: %v", err))
 		return ctrl.Result{RequeueAfter: 10 * time.Second}, err
 	}
 
-	// Update status
+	// Success status
 	now := metav1.Now()
-	dummySite.Status.WebsiteUrl = dummySite.Spec.WebsiteUrl
-	dummySite.Status.Status = "Active"
-	dummySite.Status.CreatedAt = &now
-	dummySite.Status.Conditions = []webv1alpha1.DummySiteCondition{
-		{
-			Type:   webv1alpha1.ConditionTypeReady,
-			Status: "True",
-			Reason: "ResourcesCreated",
-			Message: fmt.Sprintf("Website %s is being served", dummySite.Spec.WebsiteUrl),
-		},
+	ds.Status.WebsiteUrl = ds.Spec.WebsiteUrl
+	ds.Status.RoutePrefix = routePrefix
+	ds.Status.Status = "Active"
+	ds.Status.CreatedAt = &now
+	ds.Status.Conditions = []webv1alpha1.DummySiteCondition{
+		{Type: webv1alpha1.ConditionTypeReady, Status: "True", Reason: "ResourcesCreated",
+			Message: fmt.Sprintf("Website %s served at %s", ds.Spec.WebsiteUrl, routePrefix)},
 	}
-	if err := r.Status().Update(ctx, &dummySite); err != nil {
-		l.Error(err, "Failed to update status")
+	if err := r.Status().Update(ctx, &ds); err != nil {
 		return ctrl.Result{}, err
 	}
-
-	l.Info("Successfully created/updated resources for DummySite")
-	r.Recorder.Event(&dummySite, corev1.EventTypeNormal, "ResourcesCreated",
-		fmt.Sprintf("Resources created for website: %s", dummySite.Spec.WebsiteUrl))
+	r.Recorder.Event(&ds, corev1.EventTypeNormal, "ResourcesCreated",
+		fmt.Sprintf("Website %s served at %s", ds.Spec.WebsiteUrl, routePrefix))
 	return ctrl.Result{}, nil
 }
 
-// SetupWithManager sets up the controller with the Manager.
 func (r *DummySiteReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return ctrl.NewControllerManagedBy(mgr).
 		For(&webv1alpha1.DummySite{}).
@@ -147,335 +128,219 @@ func (r *DummySiteReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		Complete(r)
 }
 
-// Helper functions
+// ---- reconcile helpers ----
 
-func (r *DummySiteReconciler) hasCondition(conditions []webv1alpha1.DummySiteCondition, conditionType string, status string) bool {
-	for _, c := range conditions {
-		if string(c.Type) == conditionType && c.Status == status {
-			return true
+func (r *DummySiteReconciler) reconcileResources(ctx context.Context, ds *webv1alpha1.DummySite, html, routePrefix string, prefixChanged bool) error {
+	// Always update HTML ConfigMap
+	if err := r.upsertConfigMap(ctx, ds, "html", map[string]string{"index.html": html}); err != nil {
+		return fmt.Errorf("html configmap: %w", err)
+	}
+	// Always update nginx config
+	if err := r.upsertNginxConfig(ctx, ds, routePrefix); err != nil {
+		return fmt.Errorf("nginx config: %w", err)
+	}
+	// Deployment
+	if prefixChanged {
+		if err := r.upsertDeployment(ctx, ds); err != nil {
+			return fmt.Errorf("deployment: %w", err)
+		}
+	} else if r.resourcesExist(ds.Status.Conditions) {
+		// first run
+		if err := r.upsertDeployment(ctx, ds); err != nil {
+			return fmt.Errorf("deployment: %w", err)
 		}
 	}
-	return false
-}
-
-func (r *DummySiteReconciler) resourcesExist(conditions []webv1alpha1.DummySiteCondition) bool {
-	return len(conditions) > 0
-}
-
-func (r *DummySiteReconciler) createOrUpdateResources(ctx context.Context, dummySite *webv1alpha1.DummySite, html string) error {
-	if r.resourcesExist(dummySite.Status.Conditions) {
-		// Resources exist, just update ConfigMap
-		if err := r.updateConfigMap(ctx, dummySite, html); err != nil {
-			return err
+	// Service
+	if prefixChanged || !r.resourcesExist(ds.Status.Conditions) {
+		if err := r.upsertService(ctx, ds); err != nil {
+			return fmt.Errorf("service: %w", err)
 		}
-		return nil
 	}
-
-	// Create all resources
-	if err := r.createConfigMap(ctx, dummySite, html); err != nil {
-		return fmt.Errorf("failed to create ConfigMap: %w", err)
-	}
-	if err := r.createDeployment(ctx, dummySite); err != nil {
-		return fmt.Errorf("failed to create Deployment: %w", err)
-	}
-	if err := r.createService(ctx, dummySite); err != nil {
-		return fmt.Errorf("failed to create Service: %w", err)
-	}
-	if err := r.createHTTPRoute(ctx, dummySite); err != nil {
-		return fmt.Errorf("failed to create HTTPRoute: %w", err)
+	// HTTPRoute
+	if prefixChanged || !r.resourcesExist(ds.Status.Conditions) {
+		if err := r.upsertHTTPRoute(ctx, ds, routePrefix); err != nil {
+			return fmt.Errorf("httproute: %w", err)
+		}
 	}
 	return nil
 }
 
-func (r *DummySiteReconciler) createConfigMap(ctx context.Context, dummySite *webv1alpha1.DummySite, html string) error {
-	cm := &corev1.ConfigMap{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      dummySite.Name + "-config",
-			Namespace: dummySite.Namespace,
-			OwnerReferences: []metav1.OwnerReference{
-				{
-					APIVersion: "web.example.com/v1alpha1",
-					Kind:       "DummySite",
-					Name:       dummySite.Name,
-					UID:        dummySite.UID,
-					Controller: boolPtr(true),
-				},
-			},
-		},
-		Data: map[string]string{
-			"index.html": html,
-		},
+// ---- upsert helpers (create if missing, update if exists) ----
+
+func (r *DummySiteReconciler) upsertConfigMap(ctx context.Context, ds *webv1alpha1.DummySite, suffix string, data map[string]string) error {
+	name := ds.Name + "-" + suffix
+	existing := &corev1.ConfigMap{}
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ds.Namespace, Name: name}, existing); err == nil {
+		existing.Data = data
+		return r.Update(ctx, existing)
 	}
-	return r.Create(ctx, cm)
+	return r.Create(ctx, &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      name, Namespace: ds.Namespace,
+			OwnerReferences: ownerRef(ds),
+		},
+		Data: data,
+	})
 }
 
-func (r *DummySiteReconciler) updateConfigMap(ctx context.Context, dummySite *webv1alpha1.DummySite, html string) error {
-	cm := &corev1.ConfigMap{}
-	if err := r.Get(ctx, client.ObjectKey{
-		Namespace: dummySite.Namespace,
-		Name:      dummySite.Name + "-config",
-	}, cm); err != nil {
-		// ConfigMap not found, create it
-		return r.createConfigMap(ctx, dummySite, html)
-	}
-	cm.Data["index.html"] = html
-	return r.Update(ctx, cm)
+func (r *DummySiteReconciler) upsertNginxConfig(ctx context.Context, ds *webv1alpha1.DummySite, routePrefix string) error {
+	nginxConf := fmt.Sprintf(`server {
+    listen 80;
+    location %s {
+        alias /usr/share/nginx/html/index.html;
+        try_files $uri $uri/ @fallback;
+    }
+    location @fallback {
+        rewrite %s(.*)$ /break last;
+    }
+    location = /break {
+        return 200;
+    }
+}
+`, routePrefix, routePrefix)
+	return r.upsertConfigMap(ctx, ds, "nginx-config", map[string]string{"default.conf": nginxConf})
 }
 
-func (r *DummySiteReconciler) createDeployment(ctx context.Context, dummySite *webv1alpha1.DummySite) error {
-	deployment := &appsv1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      dummySite.Name + "-deployment",
-			Namespace: dummySite.Namespace,
-			OwnerReferences: []metav1.OwnerReference{
-				{
-					APIVersion: "web.example.com/v1alpha1",
-					Kind:       "DummySite",
-					Name:       dummySite.Name,
-					UID:        dummySite.UID,
-					Controller: boolPtr(true),
-				},
-			},
-		},
+func (r *DummySiteReconciler) upsertDeployment(ctx context.Context, ds *webv1alpha1.DummySite) error {
+	name := ds.Name + "-deployment"
+	newDep := &appsv1.Deployment{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ds.Namespace, OwnerReferences: ownerRef(ds)},
 		Spec: appsv1.DeploymentSpec{
 			Replicas: int32Ptr(1),
-			Selector: &metav1.LabelSelector{
-				MatchLabels: map[string]string{
-					"app": dummySite.Name,
-				},
-			},
+			Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": ds.Name}},
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{
-					Labels: map[string]string{
-						"app": dummySite.Name,
-					},
-				},
+				ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{"app": ds.Name}},
 				Spec: corev1.PodSpec{
-					Containers: []corev1.Container{
-						{
-							Name:  "nginx",
-							Image: "nginx:alpine",
-							Ports: []corev1.ContainerPort{
-								{ContainerPort: 80},
-							},
-							VolumeMounts: []corev1.VolumeMount{
-								{
-									Name:      "html-volume",
-									MountPath: "/usr/share/nginx/html",
-								},
-							},
+					Containers: []corev1.Container{{
+						Name:  "nginx", Image: "nginx:alpine",
+						Ports: []corev1.ContainerPort{{ContainerPort: 80}},
+						VolumeMounts: []corev1.VolumeMount{
+							{Name: "html", MountPath: "/usr/share/nginx/html"},
+							{Name: "nginx-conf", MountPath: "/etc/nginx/conf.d/default.conf", SubPath: "default.conf"},
 						},
-					},
+					}},
 					Volumes: []corev1.Volume{
-						{
-							Name: "html-volume",
-							VolumeSource: corev1.VolumeSource{
-								ConfigMap: &corev1.ConfigMapVolumeSource{
-									LocalObjectReference: corev1.LocalObjectReference{
-										Name: dummySite.Name + "-config",
-									},
-									Items: []corev1.KeyToPath{
-										{
-											Key:  "index.html",
-											Path: "index.html",
-										},
-									},
-								},
-							},
-						},
+						{Name: "html", VolumeSource: corev1.VolumeSource{ConfigMap: &corev1.ConfigMapVolumeSource{
+							LocalObjectReference: corev1.LocalObjectReference{Name: ds.Name + "-html"},
+							Items: []corev1.KeyToPath{{Key: "index.html", Path: "index.html"}},
+						}}},
+						{Name: "nginx-conf", VolumeSource: corev1.VolumeSource{ConfigMap: &corev1.ConfigMapVolumeSource{
+							LocalObjectReference: corev1.LocalObjectReference{Name: ds.Name + "-nginx-config"},
+						}}},
 					},
 				},
 			},
 		},
 	}
-	return r.Create(ctx, deployment)
+	existing := &appsv1.Deployment{}
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ds.Namespace, Name: name}, existing); err == nil {
+		existing.Spec = newDep.Spec
+		return r.Update(ctx, existing)
+	}
+	return r.Create(ctx, newDep)
 }
 
-func (r *DummySiteReconciler) createService(ctx context.Context, dummySite *webv1alpha1.DummySite) error {
-	service := &corev1.Service{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      dummySite.Name + "-service",
-			Namespace: dummySite.Namespace,
-			OwnerReferences: []metav1.OwnerReference{
-				{
-					APIVersion: "web.example.com/v1alpha1",
-					Kind:       "DummySite",
-					Name:       dummySite.Name,
-					UID:        dummySite.UID,
-					Controller: boolPtr(true),
-				},
-			},
-		},
+func (r *DummySiteReconciler) upsertService(ctx context.Context, ds *webv1alpha1.DummySite) error {
+	name := ds.Name + "-service"
+	newSvc := &corev1.Service{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ds.Namespace, OwnerReferences: ownerRef(ds)},
 		Spec: corev1.ServiceSpec{
-			Selector: map[string]string{
-				"app": dummySite.Name,
-			},
-			Ports: []corev1.ServicePort{
-				{
-					Port:       80,
-					TargetPort: intstr.FromInt(80),
-				},
-			},
 			Type: corev1.ServiceTypeClusterIP,
+			Selector: map[string]string{"app": ds.Name},
+			Ports: []corev1.ServicePort{{Port: 80, TargetPort: intstr.FromInt(80)}},
 		},
 	}
-	return r.Create(ctx, service)
+	existing := &corev1.Service{}
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ds.Namespace, Name: name}, existing); err == nil {
+		existing.Spec = newSvc.Spec
+		return r.Update(ctx, existing)
+	}
+	return r.Create(ctx, newSvc)
 }
 
-func (r *DummySiteReconciler) createHTTPRoute(ctx context.Context, dummySite *webv1alpha1.DummySite) error {
+func (r *DummySiteReconciler) upsertHTTPRoute(ctx context.Context, ds *webv1alpha1.DummySite, routePrefix string) error {
+	name := ds.Name + "-httproute"
 	ns := gatewayv1.Namespace("envoy-gateway-system")
 	matchType := gatewayv1.PathMatchPathPrefix
 	port := gatewayv1.PortNumber(80)
 
-	httpRoute := &gatewayv1.HTTPRoute{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      dummySite.Name + "-httproute",
-			Namespace: dummySite.Namespace,
-			OwnerReferences: []metav1.OwnerReference{
-				{
-					APIVersion: "web.example.com/v1alpha1",
-					Kind:       "DummySite",
-					Name:       dummySite.Name,
-					UID:        dummySite.UID,
-					Controller: boolPtr(true),
-				},
-			},
-		},
+	newHR := &gatewayv1.HTTPRoute{
+		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ds.Namespace, OwnerReferences: ownerRef(ds)},
 		Spec: gatewayv1.HTTPRouteSpec{
 			CommonRouteSpec: gatewayv1.CommonRouteSpec{
-				ParentRefs: []gatewayv1.ParentReference{
-					{
-						Name:      gatewayv1.ObjectName("eg"),
-						Namespace: &ns,
-					},
-				},
+				ParentRefs: []gatewayv1.ParentReference{{Name: gatewayv1.ObjectName("eg"), Namespace: &ns}},
 			},
-			Rules: []gatewayv1.HTTPRouteRule{
-				{
-					Matches: []gatewayv1.HTTPRouteMatch{
-						{
-							Path: &gatewayv1.HTTPPathMatch{
-								Type:  &matchType,
-								Value: ptrString("/dummysite"),
-							},
+			Rules: []gatewayv1.HTTPRouteRule{{
+				Matches: []gatewayv1.HTTPRouteMatch{{
+					Path: &gatewayv1.HTTPPathMatch{Type: &matchType, Value: &routePrefix},
+				}},
+				BackendRefs: []gatewayv1.HTTPBackendRef{{
+					BackendRef: gatewayv1.BackendRef{
+						BackendObjectReference: gatewayv1.BackendObjectReference{
+							Name: gatewayv1.ObjectName(ds.Name + "-service"), Port: &port,
 						},
 					},
-					BackendRefs: []gatewayv1.HTTPBackendRef{
-						{
-							BackendRef: gatewayv1.BackendRef{
-								BackendObjectReference: gatewayv1.BackendObjectReference{
-									Name: gatewayv1.ObjectName(dummySite.Name + "-service"),
-									Port: &port,
-								},
-							},
-						},
-					},
-				},
-			},
+				}},
+			}},
 		},
 	}
-	return r.Create(ctx, httpRoute)
+	existing := &gatewayv1.HTTPRoute{}
+	if err := r.Get(ctx, client.ObjectKey{Namespace: ds.Namespace, Name: name}, existing); err == nil {
+		existing.Spec = newHR.Spec
+		return r.Update(ctx, existing)
+	}
+	return r.Create(ctx, newHR)
 }
 
-func (r *DummySiteReconciler) deleteResources(ctx context.Context, namespace string, name string) error {
-	// Delete ConfigMap
-	cm := &corev1.ConfigMap{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      name + "-config",
-			Namespace: namespace,
-		},
-	}
-	_ = r.Delete(ctx, cm)
+// ---- deletion ----
 
-	// Delete Deployment
-	dep := &appsv1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      name + "-deployment",
-			Namespace: namespace,
-		},
-	}
-	_ = r.Delete(ctx, dep)
-
-	// Delete Service
-	svc := &corev1.Service{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      name + "-service",
-			Namespace: namespace,
-		},
-	}
-	_ = r.Delete(ctx, svc)
-
-	// Delete HTTPRoute
-	httpRoute := &gatewayv1.HTTPRoute{
-		ObjectMeta: metav1.ObjectMeta{
-			Name:      name + "-httproute",
-			Namespace: namespace,
-		},
-	}
-	_ = r.Delete(ctx, httpRoute)
-
-	return nil
+func (r *DummySiteReconciler) deleteResources(ctx context.Context, namespace, name string) {
+	_ = r.Delete(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: name + "-html", Namespace: namespace}})
+	_ = r.Delete(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: name + "-nginx-config", Namespace: namespace}})
+	_ = r.Delete(ctx, &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: name + "-deployment", Namespace: namespace}})
+	_ = r.Delete(ctx, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: name + "-service", Namespace: namespace}})
+	_ = r.Delete(ctx, &gatewayv1.HTTPRoute{ObjectMeta: metav1.ObjectMeta{Name: name + "-httproute", Namespace: namespace}})
 }
+
+// ---- fetch ----
 
 func (r *DummySiteReconciler) fetchHTML(url string) (string, error) {
-	client := &http.Client{
-		Timeout: 30 * time.Second,
+	c := &http.Client{Timeout: 30 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return fmt.Errorf("too many redirects")
-			}
+			if len(via) >= 10 { return fmt.Errorf("too many redirects") }
 			return nil
 		},
 	}
-
-	resp, err := client.Get(url)
-	if err != nil {
-		return "", fmt.Errorf("failed to fetch URL: %w", err)
-	}
+	resp, err := c.Get(url)
+	if err != nil { return "", err }
 	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("unexpected status code: %d", resp.StatusCode)
-	}
-
+	if resp.StatusCode != http.StatusOK { return "", fmt.Errorf("status %d", resp.StatusCode) }
 	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", fmt.Errorf("failed to read response body: %w", err)
-	}
-
+	if err != nil { return "", err }
 	return string(body), nil
 }
 
-// Helper functions for slices and pointers
+// ---- util ----
 
-func containsString(slice []string, s string) bool {
-	for _, item := range slice {
-		if item == s {
-			return true
-		}
+func ownerRef(ds *webv1alpha1.DummySite) []metav1.OwnerReference {
+	return []metav1.OwnerReference{{
+		APIVersion: "web.example.com/v1alpha1", Kind: "DummySite",
+		Name: ds.Name, UID: ds.UID, Controller: boolPtr(true),
+	}}
+}
+
+func (r *DummySiteReconciler) hasCondition(conds []webv1alpha1.DummySiteCondition, t, s string) bool {
+	for _, c := range conds {
+		if string(c.Type) == t && c.Status == s { return true }
 	}
 	return false
 }
 
-func removeString(slice []string, s string) []string {
-	result := []string{}
-	for _, item := range slice {
-		if item == s {
-			continue
-		}
-		result = append(result, item)
-	}
-	return result
+func (r *DummySiteReconciler) resourcesExist(conds []webv1alpha1.DummySiteCondition) bool {
+	return len(conds) > 0
 }
 
-func boolPtr(b bool) *bool {
-	return &b
-}
-
-func int32Ptr(i int32) *int32 {
-	return &i
-}
-
-func ptrString(s string) *string {
-	return &s
-}
+func containsString(s []string, v string) bool { for _, i := range s { if i == v { return true } }; return false }
+func removeString(s []string, v string) []string { r := []string{}; for _, i := range s { if i != v { r = append(r, i) } }; return r }
+func boolPtr(b bool) *bool          { return &b }
+func int32Ptr(i int32) *int32       { return &i }
