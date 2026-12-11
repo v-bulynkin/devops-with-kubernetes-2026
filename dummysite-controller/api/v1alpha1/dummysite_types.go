@@ -9,6 +9,8 @@ import (
 type DummySiteSpec struct {
 	// WebsiteUrl is the URL of the website to mirror
 	WebsiteUrl string `json:"websiteUrl"`
+	// RoutePrefix is the URL prefix to serve the site under (default: /dummysite)
+	RoutePrefix string `json:"routePrefix,omitempty"`
 }
 
 // ConditionType represents a condition type
@@ -30,6 +32,8 @@ type DummySiteCondition struct {
 type DummySiteStatus struct {
 	// WebsiteUrl is the URL currently served
 	WebsiteUrl string `json:"websiteUrl,omitempty"`
+	// RoutePrefix is the URL prefix currently configured
+	RoutePrefix string `json:"routePrefix,omitempty"`
 	// Status is the current status of the DummySite
 	Status string `json:"status,omitempty"`
 	// CreatedAt is the timestamp when resources were created
