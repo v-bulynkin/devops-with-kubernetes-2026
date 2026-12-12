@@ -30,6 +30,7 @@ func init() {
 func main() {
 	logger := zap.New(zap.UseDevMode(true))
 	ctrl.SetLogger(logger)
+	logger.Info("dummysite-controller starting", "version", controller.Version)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

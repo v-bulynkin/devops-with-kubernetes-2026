@@ -2,6 +2,7 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"net/http"
@@ -25,6 +26,11 @@ const (
 	controllerName     = "dummysite-controller"
 	finalizerName      = "dummysite.web.example.com/finalizer"
 	defaultRoutePrefix = "/dummysite"
+
+	// Version is logged at startup so you can verify which image is actually
+	// running in the cluster (kubectl logs deploy/dummysite-controller).
+	// Keep in sync with the image tag in config/manager/manager.yaml and the Makefile.
+	Version = "v5"
 )
 
 type DummySiteReconciler struct {
@@ -135,12 +141,15 @@ func (r *DummySiteReconciler) reconcileResources(ctx context.Context, ds *webv1a
 	if err := r.upsertConfigMap(ctx, ds, "html", map[string]string{"index.html": html}); err != nil {
 		return fmt.Errorf("html configmap: %w", err)
 	}
-	// Always update nginx config
-	if err := r.upsertNginxConfig(ctx, ds, routePrefix); err != nil {
+	// Always update nginx config. Its checksum is annotated on the nginx pod
+	// template so that a changed prefix (which changes the config) triggers a
+	// rollout — subPath volume mounts are not updated in a running pod.
+	nginxConf := nginxConfigFor(routePrefix)
+	if err := r.upsertConfigMap(ctx, ds, "nginx-config", map[string]string{"default.conf": nginxConf}); err != nil {
 		return fmt.Errorf("nginx config: %w", err)
 	}
-	// Deployment (always upsert to pick up config changes)
-	if err := r.upsertDeployment(ctx, ds); err != nil {
+	// Deployment (always upsert; checksum annotation forces a rollout on change)
+	if err := r.upsertDeployment(ctx, ds, fmt.Sprintf("%x", sha256.Sum256([]byte(nginxConf)))); err != nil {
 		return fmt.Errorf("deployment: %w", err)
 	}
 	// Service
@@ -176,25 +185,27 @@ func (r *DummySiteReconciler) upsertConfigMap(ctx context.Context, ds *webv1alph
 	})
 }
 
-func (r *DummySiteReconciler) upsertNginxConfig(ctx context.Context, ds *webv1alpha1.DummySite, routePrefix string) error {
-	nginxConf := fmt.Sprintf(`server {
+// nginxConfigFor generates the minimal server block that serves the mirrored
+// page under the route prefix. Envoy Gateway forwards the original path
+// (PathPrefix match), so nginx receives e.g. /dummysite or /dummysite/foo —
+// both are rewritten to the single index.html. If the gateway also applies the
+// URLRewrite filter and strips the prefix, nginx receives "/" and serves
+// index.html via the server-level root/index directives, so both setups work.
+func nginxConfigFor(routePrefix string) string {
+	return fmt.Sprintf(`server {
     listen 80;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
     location %s {
-        alias /usr/share/nginx/html/index.html;
-        try_files $uri $uri/ @fallback;
-    }
-    location @fallback {
-        rewrite %s(.*)$ /break last;
-    }
-    location = /break {
-        return 200;
+        rewrite ^%s(/.*)?$ /index.html break;
     }
 }
 `, routePrefix, routePrefix)
-	return r.upsertConfigMap(ctx, ds, "nginx-config", map[string]string{"default.conf": nginxConf})
 }
 
-func (r *DummySiteReconciler) upsertDeployment(ctx context.Context, ds *webv1alpha1.DummySite) error {
+func (r *DummySiteReconciler) upsertDeployment(ctx context.Context, ds *webv1alpha1.DummySite, configChecksum string) error {
 	name := ds.Name + "-deployment"
 	newDep := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ds.Namespace, OwnerReferences: ownerRef(ds)},
@@ -202,7 +213,10 @@ func (r *DummySiteReconciler) upsertDeployment(ctx context.Context, ds *webv1alp
 			Replicas: int32Ptr(1),
 			Selector: &metav1.LabelSelector{MatchLabels: map[string]string{"app": ds.Name}},
 			Template: corev1.PodTemplateSpec{
-				ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{"app": ds.Name}},
+				ObjectMeta: metav1.ObjectMeta{
+					Labels:      map[string]string{"app": ds.Name},
+					Annotations: map[string]string{"dummysite.web.example.com/config-checksum": configChecksum},
+				},
 				Spec: corev1.PodSpec{
 					Containers: []corev1.Container{{
 						Name:  "nginx", Image: "nginx:alpine",
@@ -314,7 +328,10 @@ func (r *DummySiteReconciler) fetchHTML(url string) (string, error) {
 			return nil
 		},
 	}
-	resp, err := c.Get(url)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil { return "", err }
+	req.Header.Set("User-Agent", "Mozilla/5.0 (compatible; DummySiteController/"+Version+")")
+	resp, err := c.Do(req)
 	if err != nil { return "", err }
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK { return "", fmt.Errorf("status %d", resp.StatusCode) }

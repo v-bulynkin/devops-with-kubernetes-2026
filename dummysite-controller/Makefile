@@ -1,7 +1,11 @@
 # DummySite Controller Makefile
 
-# Image configuration
-IMG ?= dummysite-controller:latest
+# Image configuration.
+# IMPORTANT: bump the tag (v5 -> v6 -> ...) on every build and keep
+# imagePullPolicy: Always in config/manager/manager.yaml. With a fixed tag
+# like :latest and imagePullPolicy IfNotPresent, kubelet never re-pulls the
+# image and an old binary silently keeps running in the cluster.
+IMG ?= bvadocker/dummysite-controller:v5
 DOCKER ?= docker
 
 # Go paths
@@ -63,7 +67,6 @@ test-dummysite: ## Test with example.com
 	@echo "Waiting for controller to process..."
 	@sleep 5
 	kubectl get dummysite example-site -o yaml
-	kubectl get configmap example-site-config
 	kubectl get deployment example-site-deployment
 	kubectl get service example-site-service
 	kubectl get httproute example-site-httproute
