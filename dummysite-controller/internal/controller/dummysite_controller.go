@@ -244,8 +244,9 @@ func (r *DummySiteReconciler) upsertHTTPRoute(ctx context.Context, ds *webv1alph
 				Filters: []gatewayv1.HTTPRouteFilter{{
 					Type: gatewayv1.HTTPRouteFilterURLRewrite,
 					URLRewrite: &gatewayv1.HTTPURLRewriteFilter{
-						Path: &gatewayv1.HTTPPathModifierReplaceFullPath{
-							ReplaceFullPath: "/",
+						Path: &gatewayv1.HTTPPathModifier{
+							Type:               gatewayv1.HTTPPathModifierReplacePrefixMatch,
+							ReplacePrefixMatch: "/",
 						},
 					},
 				}},
