@@ -2,6 +2,37 @@
 
 A Kubernetes controller that mirrors any website and serves it inside the cluster via Envoy Gateway.
 
+## Objects Created in the Cluster
+
+### Controller level — applied once from `config/`
+
+| Kind | Name | Namespace | Source file |
+|------|------|-----------|-------------|
+| ServiceAccount | `dummysite-controller` | `default` | `config/rbac/service_account.yaml` |
+| ClusterRole | `dummysite-controller-role` | cluster-scoped | `config/rbac/role.yaml` |
+| ClusterRoleBinding | `dummysite-controller-binding` | cluster-scoped | `config/rbac/role_binding.yaml` |
+| CustomResourceDefinition | `dummysites.web.example.com` | cluster-scoped | `config/crd/bases/web.example.com_dummysites.yaml` |
+| Deployment (the controller) | `dummysite-controller` | `default` | `config/manager/manager.yaml` |
+
+### Per DummySite `<name>` — created by the controller, in the DummySite's namespace
+
+| Kind | Name | What it holds |
+|------|------|---------------|
+| ConfigMap | `<name>-html` | The fetched website HTML (key `index.html`) |
+| ConfigMap | `<name>-nginx-config` | nginx server block serving the site under the prefix (key `default.conf`) |
+| Deployment | `<name>-deployment` | Runs `nginx:alpine`, mounts both ConfigMaps above |
+| Service | `<name>-service` | ClusterIP, port 80 → the nginx pod |
+| HTTPRoute | `<name>-httproute` | `PathPrefix` match + `URLRewrite` filter → Gateway `eg` in `envoy-gateway-system` |
+
+Example: a DummySite named `bva` in namespace `default` produces exactly
+`bva-html`, `bva-nginx-config`, `bva-deployment`, `bva-service`, `bva-httproute`.
+
+> If `<name>-nginx-config` is missing from your cluster, the running controller
+> image is older than the current source — redeploy it (see "Image Tags" below).
+> The site still works either way: the HTTPRoute's `URLRewrite` filter strips the
+> prefix before the request reaches nginx, and the nginx config handles the
+> prefix on its own as a safety net.
+
 ## Architecture
 
 ```
@@ -10,13 +41,12 @@ DummySite (CRD)
     ▼
 DummySite Controller
     │
-    ├── ConfigMap <name>-html          (fetched HTML)
-    ├── Deployment <name>-deployment   (nginx:alpine)
-    ├── Service  <name>-service        (ClusterIP)
-    └── HTTPRoute <name>-httproute     (→ Gateway eg, prefix /dummysite, URLRewrite)
+    ├── ConfigMap   <name>-html           (fetched HTML)
+    ├── ConfigMap   <name>-nginx-config   (nginx server block for the prefix)
+    ├── Deployment  <name>-deployment     (nginx:alpine, mounts both ConfigMaps)
+    ├── Service     <name>-service        (ClusterIP :80)
+    └── HTTPRoute   <name>-httproute      (→ Gateway eg, prefix /dummysite, URLRewrite)
 ```
-
-The HTTPRoute matches on `PathPrefix <routePrefix>` and carries a `URLRewrite` filter (`ReplacePrefixMatch` → `/`). As a safety net, the nginx pod also gets a custom server config (`<name>-nginx-config`) that rewrites anything under the prefix to the single `index.html`. The site works whether or not the gateway applies the rewrite filter.
 
 ## Image Tags (read this before debugging a 404)
 

@@ -6,10 +6,7 @@ WORKDIR /workspace
 # Copy Go module files
 COPY go.mod go.mod
 
-# Cache dependencies
-RUN go mod download
-
-# Copy the source code
+# Copy the source code (needed for go mod tidy to resolve imports)
 COPY ./api ./api
 COPY ./cmd ./cmd
 COPY ./internal ./internal
