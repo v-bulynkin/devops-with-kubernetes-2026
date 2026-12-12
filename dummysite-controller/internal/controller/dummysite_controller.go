@@ -135,6 +135,10 @@ func (r *DummySiteReconciler) reconcileResources(ctx context.Context, ds *webv1a
 	if err := r.upsertConfigMap(ctx, ds, "html", map[string]string{"index.html": html}); err != nil {
 		return fmt.Errorf("html configmap: %w", err)
 	}
+	// Always update nginx config
+	if err := r.upsertNginxConfig(ctx, ds, routePrefix); err != nil {
+		return fmt.Errorf("nginx config: %w", err)
+	}
 	// Deployment (always upsert to pick up config changes)
 	if err := r.upsertDeployment(ctx, ds); err != nil {
 		return fmt.Errorf("deployment: %w", err)
@@ -172,6 +176,24 @@ func (r *DummySiteReconciler) upsertConfigMap(ctx context.Context, ds *webv1alph
 	})
 }
 
+func (r *DummySiteReconciler) upsertNginxConfig(ctx context.Context, ds *webv1alpha1.DummySite, routePrefix string) error {
+	nginxConf := fmt.Sprintf(`server {
+    listen 80;
+    location %s {
+        alias /usr/share/nginx/html/index.html;
+        try_files $uri $uri/ @fallback;
+    }
+    location @fallback {
+        rewrite %s(.*)$ /break last;
+    }
+    location = /break {
+        return 200;
+    }
+}
+`, routePrefix, routePrefix)
+	return r.upsertConfigMap(ctx, ds, "nginx-config", map[string]string{"default.conf": nginxConf})
+}
+
 func (r *DummySiteReconciler) upsertDeployment(ctx context.Context, ds *webv1alpha1.DummySite) error {
 	name := ds.Name + "-deployment"
 	newDep := &appsv1.Deployment{
@@ -187,12 +209,16 @@ func (r *DummySiteReconciler) upsertDeployment(ctx context.Context, ds *webv1alp
 						Ports: []corev1.ContainerPort{{ContainerPort: 80}},
 						VolumeMounts: []corev1.VolumeMount{
 							{Name: "html", MountPath: "/usr/share/nginx/html"},
+							{Name: "nginx-conf", MountPath: "/etc/nginx/conf.d/default.conf", SubPath: "default.conf"},
 						},
 					}},
 					Volumes: []corev1.Volume{
 						{Name: "html", VolumeSource: corev1.VolumeSource{ConfigMap: &corev1.ConfigMapVolumeSource{
 							LocalObjectReference: corev1.LocalObjectReference{Name: ds.Name + "-html"},
 							Items: []corev1.KeyToPath{{Key: "index.html", Path: "index.html"}},
+						}}},
+						{Name: "nginx-conf", VolumeSource: corev1.VolumeSource{ConfigMap: &corev1.ConfigMapVolumeSource{
+							LocalObjectReference: corev1.LocalObjectReference{Name: ds.Name + "-nginx-config"},
 						}}},
 					},
 				},
@@ -273,6 +299,7 @@ func (r *DummySiteReconciler) upsertHTTPRoute(ctx context.Context, ds *webv1alph
 
 func (r *DummySiteReconciler) deleteResources(ctx context.Context, namespace, name string) {
 	_ = r.Delete(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: name + "-html", Namespace: namespace}})
+	_ = r.Delete(ctx, &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: name + "-nginx-config", Namespace: namespace}})
 	_ = r.Delete(ctx, &appsv1.Deployment{ObjectMeta: metav1.ObjectMeta{Name: name + "-deployment", Namespace: namespace}})
 	_ = r.Delete(ctx, &corev1.Service{ObjectMeta: metav1.ObjectMeta{Name: name + "-service", Namespace: namespace}})
 	_ = r.Delete(ctx, &gatewayv1.HTTPRoute{ObjectMeta: metav1.ObjectMeta{Name: name + "-httproute", Namespace: namespace}})
