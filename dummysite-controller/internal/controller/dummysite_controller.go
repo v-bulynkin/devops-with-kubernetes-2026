@@ -230,6 +230,7 @@ func (r *DummySiteReconciler) upsertHTTPRoute(ctx context.Context, ds *webv1alph
 	ns := gatewayv1.Namespace("envoy-gateway-system")
 	matchType := gatewayv1.PathMatchPathPrefix
 	port := gatewayv1.PortNumber(80)
+	replacePrefix := "/"
 
 	newHR := &gatewayv1.HTTPRoute{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ds.Namespace, OwnerReferences: ownerRef(ds)},
@@ -245,8 +246,8 @@ func (r *DummySiteReconciler) upsertHTTPRoute(ctx context.Context, ds *webv1alph
 					Type: gatewayv1.HTTPRouteFilterURLRewrite,
 					URLRewrite: &gatewayv1.HTTPURLRewriteFilter{
 						Path: &gatewayv1.HTTPPathModifier{
-							Type:               gatewayv1.HTTPPathModifierReplacePrefixMatch,
-							ReplacePrefixMatch: "/",
+							Type:               gatewayv1.PathModifierReplacePrefixMatch,
+							ReplacePrefixMatch: &replacePrefix,
 						},
 					},
 				}},
