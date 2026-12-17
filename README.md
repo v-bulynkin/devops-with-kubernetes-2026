@@ -62,3 +62,5 @@
 ## Under the hood
 
 [5.1](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/5.1/dummysite-controller) - DIY CRD & Controller (*dummysite* creates an HTML page from any URL)  
+
+[5.6](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/5.6/serverless) - Trying serverless
