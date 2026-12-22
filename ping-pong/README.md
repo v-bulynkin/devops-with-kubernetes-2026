@@ -168,7 +168,7 @@ Key decisions:
    `ping-pong-svc.exercises.svc.cluster.local` so the Knative route can
    recognize the revision.
 
-5. **App port.** The image `bvadocker/ping-pong:3.4` hardcodes port 5000,
+5. **App port.** The ping-pong docker image hardcodes port 5000,
    while Knative requires the container to listen on `$PORT` (8080).
    `manifests/knative-service.yaml` overrides the container command so Flask
    runs on `$PORT` - no image rebuild needed. `app.py` in this repo already
