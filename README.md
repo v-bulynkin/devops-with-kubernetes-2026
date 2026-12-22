@@ -63,4 +63,5 @@
 
 [5.1](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/5.1/dummysite-controller) - DIY CRD & Controller (*dummysite* creates an HTML page from any URL)  
 
-[5.6](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/5.6/serverless) - Trying serverless
+[5.6](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/5.6/serverless) - Trying serverless  
+[5.7](https://github.com/v-bulynkin/devops-with-kubernetes-2026/tree/5.7/log-output#57-deploy-to-serverless) - Deploy ping-pong app as serverless  
