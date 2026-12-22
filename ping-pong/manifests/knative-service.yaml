@@ -1,0 +1,63 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: ping-pong-svc
+  namespace: exercises
+  labels:
+    app: ping-pong
+spec:
+  template:
+    metadata:
+      labels:
+        app: ping-pong
+    spec:
+      containers:
+        - name: ping-pong
+          image: IMG_PINGPONG
+          # The bvadocker/ping-pong:3.4 image hardcodes port 5000, but Knative
+          # requires the user container to listen on $PORT (8080) and reserves
+          # the PORT env var (verified: the serving admission webhook rejects
+          # it with "PORT is a reserved environment variable"). Override the
+          # command so the existing image binds to $PORT without rebuilding it.
+          # (app.py in the repo now honors PORT too; once a new image is built
+          #  and pushed, this override can be removed.)
+          command:
+            - python
+            - -c
+            - "import os; import app; app.app.run(host='0.0.0.0', port=int(os.environ['PORT']))"
+          env:
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: ping-pong-cm
+                  key: DB_HOST
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: ping-pong-cm
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: ping-pong-cm
+                  key: DB_USER
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: ping-pong-cm
+                  key: DB_PORT
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ping-pong-secret
+                  key: DB_PASSWORD
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - nc -z $DB_HOST $DB_PORT
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 1
+            failureThreshold: 3

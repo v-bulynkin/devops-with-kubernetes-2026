@@ -11,13 +11,73 @@ spec:
     - matches:
         - path:
             type: PathPrefix
+            value: /pings
+      # Serverless semantics: "0s" disables the timeout, so the request
+      # waits for the backend as long as it needs - including a wake-from-zero
+      # cold start. Without this, Envoy's default 15 s route
+      # timeout would 504 the first request after idle.
+      timeouts:
+        request: 0s
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            hostname: ping-pong-svc.exercises.svc.cluster.local
+      backendRefs:
+        # Loopback into the SAME Envoy data plane: the rewritten Host matches
+        # the Knative-managed HTTPRoute, which injects the Knative-Serving-Revision header -> 
+        # activator -> wake-from-zero / routing.
+        - name: eg-loopback
+          namespace: envoy-gateway-system
+          port: 80
+    - matches:
+        - path:
+            type: PathPrefix
             value: /pingpong
+      timeouts:
+        request: 0s
       filters:
         - type: URLRewrite
           urlRewrite:
             path:
-              type: ReplaceFullPath
-              replaceFullPath: /
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+            hostname: ping-pong-svc.exercises.svc.cluster.local
       backendRefs:
-        - name: ping-pong-svc
-          port: 5000
+        - name: eg-loopback
+          namespace: envoy-gateway-system
+          port: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ping-pong-local
+  namespace: exercises
+spec:
+  parentRefs:
+    - name: eg
+      namespace: envoy-gateway-system
+  # The log-output reader (prebuilt image) calls
+  # http://ping-pong-svc:5000/pings  ->  Host: ping-pong-svc:5000.
+  # That Host resolves (via the Knative-owned ExternalName Service
+  # ping-pong-svc) to the Envoy data plane; this route rewrites the Host
+  # to the stable Knative route FQDN so the managed route can inject the
+  # revision header and wake the service from zero.
+  hostnames:
+    - ping-pong-svc
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /pings
+      # Serverless semantics: no artificial cutoff - the request waits for
+      # the backend (including wake-from-zero). "0s" disables the timeout.
+      timeouts:
+        request: 0s
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            hostname: ping-pong-svc.exercises.svc.cluster.local
+      backendRefs:
+        - name: eg-loopback
+          namespace: envoy-gateway-system
+          port: 80

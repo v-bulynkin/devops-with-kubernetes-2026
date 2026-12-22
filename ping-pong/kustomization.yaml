@@ -2,8 +2,8 @@ resources:
   - manifests/configmap.yaml
   - manifests/secrets.yaml
   - manifests/ping-pong-pg-stset.yaml
-  - manifests/ping-pong-deploy.yaml
-  - manifests/service.yaml
+  - manifests/knative-service.yaml
+  - manifests/stable-service.yaml
   - manifests/route.yaml
 images:
   - name: IMG_PINGPONG

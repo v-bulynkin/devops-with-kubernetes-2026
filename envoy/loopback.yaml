@@ -1,0 +1,50 @@
+# Loopback service: a stable-named ClusterIP Service whose selector points at
+# the Envoy Gateway data-plane pods of Gateway "eg".
+#
+# Why it exists:
+#  - Envoy Gateway rejects ExternalName services as HTTPRoute backendRefs, but
+#    the ping-pong-local / ping-pong-route HTTPRoutes need a backendRef that
+#    bounces the request back through the SAME Envoy data plane, where the
+#    Knative-managed HTTPRoute injects the Knative-Serving-Revision header and
+#    the activator can wake the revision from zero. eg-loopback provides that
+#    stable-named backendRef.
+#  - targetPort 10080: the Envoy proxy pod runs as non-root (runAsNonRoot),
+#    so Envoy Gateway shifts the privileged listener 80 -> 10080 inside the
+#    pod. The data-plane Service does the same (80 -> 10080); eg-loopback
+#    must match it. The non-privileged listener 5000 is NOT shifted (it maps
+#    to container port 5000 directly) - see gateway.yaml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: eg-loopback
+  namespace: envoy-gateway-system
+  labels:
+    app.kubernetes.io/name: eg-loopback
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: envoy
+    gateway.envoyproxy.io/owning-gateway-name: eg
+  ports:
+    - name: http
+      port: 80
+      targetPort: 10080
+      protocol: TCP
+---
+# Allows HTTPRoutes in namespace "exercises" to reference the eg-loopback
+# Service in this namespace as a backendRef (cross-namespace backendRef
+# requires a ReferenceGrant in the namespace of the referenced resource).
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: allow-exercises
+  namespace: envoy-gateway-system
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: exercises
+  to:
+    - group: ""
+      kind: Service
+      name: eg-loopback

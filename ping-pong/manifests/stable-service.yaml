@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ping-pong
+  namespace: exercises
+  labels:
+    app: ping-pong
+spec:
+  type: ClusterIP
+  # Stable selector: matches the pods of the CURRENT Knative revision
+  # (the revision template carries the app=ping-pong label), no matter
+  # what the revision number (ping-pong-svc-0000N) is.
+  selector:
+    app: ping-pong
+  ports:
+    # Port used by the HTTPRoute backendRefs and general in-cluster access.
+    - name: http
+      port: 80
+      protocol: TCP
+      targetPort: 8080
+    # Port expected by the log-output reader image, which calls
+    # http://ping-pong-svc:5000/pings (the image is prebuilt, so we
+    # accommodate it here instead of rebuilding).
+    - name: legacy-reader
+      port: 5000
+      protocol: TCP
+      targetPort: 8080

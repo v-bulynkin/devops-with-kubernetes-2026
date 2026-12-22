@@ -1,3 +1,16 @@
+# Two listeners, both accepting routes from all namespaces:
+#   - http  (80):   the main entry. Docker forwards host port 8081 -> cluster port 80.
+#   - reader (5000): needed because the prebuilt log-output reader image
+#                   hardcodes http://ping-pong-svc:5000/pings. The reader
+#                   resolves ping-pong-svc (Knative-owned ExternalName ->
+#                   Envoy data-plane Service) and connects to port 5000.
+#                   Without this listener the data-plane Service would not
+#                   expose port 5000 and the reader would get a DNS-less
+#                   connection timeout. Listener 5000 is NOT shifted inside
+#                   the proxy pod (only privileged ports <1024 are shifted
+#                   +10000 for the non-root Envoy container), so it maps
+#                   straight to container port 5000.
+#
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -9,6 +22,12 @@ spec:
     - name: http
       protocol: HTTP
       port: 80
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: reader
+      port: 5000
+      protocol: HTTP
       allowedRoutes:
         namespaces:
           from: All

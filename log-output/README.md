@@ -120,3 +120,61 @@ The log output app has a readiness probe which checks ping-pong service /pings a
 ## 4.7 GitOps
 
 There's a [Github workflow](../.github/workflows/log-output.yaml) which builds new images after each push, writes new tags to `kustomization.yaml` and pushes to repository back. Afterwards, the ArgoCD syncronizes the changes to the cluster.
+
+## 5.7 Deploy to serverless
+
+In this case, ping-pong app is serverless. It scales to 0 if not used and wake up again after request. To achieve this, you need **Envoy gateway** and **Knative** with **net-gateway-api controller**.
+```bash
+# Install Envoy Gateway
+helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm --version v1.10.1 -n envoy-gateway-system --create-namespace
+```
+
+Create gateway and configure it.
+
+- `gatewayclass.yaml` - GatewayClass `envoy`. The Envoy Gateway install provides
+  the controller, not this object, so it lives in the repo.
+- `gateway.yaml` - Gateway `eg` with listeners 80 (external entry, reached via
+  Docker port 8081) and 5000 (needed because the prebuilt log-output reader
+  image hardcodes `http://ping-pong-svc:5000`).
+- `loopback.yaml` - the `eg-loopback` ClusterIP Service + ReferenceGrant (see
+  the comments in that file for why the loopback exists).
+
+```bash
+# Create the GatewayClass, Gateway and loopback Service
+kubectl apply -f envoy/gatewayclass.yaml -f envoy/gateway.yaml -f envoy/loopback.yaml
+```
+
+Install Knative with net-gateway-api.
+
+```bash
+# Install Knative
+kubectl apply -f https://github.com/knative/serving/releases/latest/download/serving-crds.yaml
+kubectl apply -f https://github.com/knative/serving/releases/latest/download/serving-core.yaml
+# Install net-gateway-api
+kubectl apply -f https://github.com/knative-extensions/net-gateway-api/releases/latest/download/net-gateway-api.yaml
+
+```
+
+The script `envoy/patch-config-gateway.sh` derives the Envoy data-plane Service name (its suffix is a
+per-cluster hash, so it cannot be hardcoded), patches both
+`external-gateways` and `local-gateways` in `config-gateway`, and restarts
+the controller only if something actually changed. It is idempotent so safe to re-run at any time.
+
+`supported-features: [HTTPRouteRequestTimeout]` makes Knative render
+`timeouts.request: "0s"` on the HTTPRoutes it manages - no Envoy route timeout
+anywhere, so a wake-from-zero cold start returns 200 instead of a 504.
+
+```bash
+# Point Knative at the Envoy Gateway
+bash envoy/patch-config-gateway.sh
+```
+
+Deploy the applications.
+```bash
+kubectl apply -k log-output
+kubectl apply -k ping-pong
+```
+
+_**Note:** readiness probe removed from the log-output deployment manifest. Polling `http://ping-pong-svc:5000/pings` prevents ping-pong app scaling-to-zero._
+
+Look at [ping-pong readme](../ping-pong/README.md#57-deploy-to-serverless) for details about architecture.

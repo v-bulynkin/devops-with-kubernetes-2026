@@ -44,11 +44,14 @@ spec:
               mountPath: /shared
             - name: config-volume
               mountPath: /config
-          readinessProbe:
-            exec:
-              command:
-                - /bin/sh
-                - -c
-                - wget --spider --quiet http://ping-pong-svc:5000/pings
-            initialDelaySeconds: 5
-            periodSeconds: 5
+          # Readiness probe removed. Polling
+          # http://ping-pong-svc:5000/pings kept ping-pong warm
+          # and blocked true scale-to-zero.
+          # readinessProbe:
+          #   exec:
+          #     command:
+          #       - /bin/sh
+          #       - -c
+          #       - wget --spider --quiet http://ping-pong-svc:5000/pings
+          #   initialDelaySeconds: 5
+          #   periodSeconds: 5
